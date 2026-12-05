@@ -4,18 +4,22 @@ const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, preserv
 if (!gl) throw new Error('This room needs WebGL2. Try a recent Chrome, Edge, Firefox or Safari.');
 const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
 
-function compile(type, src) {
-  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); console.error(e, src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n')); throw new Error('Shader error: ' + e); }
-  return s;
-}
+const PAR = gl.getExtension('KHR_parallel_shader_compile'), PROGS = [];
+function compile(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); s.src = src; return s; }
+function checkProg(P) { if (P.ok) return; P.ok = true; const p = P.p;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { for (const s of P.sh) if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { const e = gl.getShaderInfoLog(s); console.error(e, s.src.split('\n').map((l, i) => (i + 1) + ': ' + l).join('\n')); throw new Error('Shader error: ' + e); }
+    throw new Error('Link error: ' + gl.getProgramInfoLog(p)); } }
+// wait (without freezing the page) until the GPU driver has finished compiling every shader
+async function shadersReady(onTick) { if (!PAR) { for (const P of PROGS) checkProg(P); return; } const t0 = performance.now();
+  while (PROGS.some(P => !gl.getProgramParameter(P.p, PAR.COMPLETION_STATUS_KHR)) && performance.now() - t0 < 20000) { if (onTick) onTick(PROGS.filter(P => gl.getProgramParameter(P.p, PAR.COMPLETION_STATUS_KHR)).length / PROGS.length); await new Promise(r => setTimeout(r, 30)); }
+  for (const P of PROGS) checkProg(P); }
 function program(vs, fs) {
-  const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, vs)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link error: ' + gl.getProgramInfoLog(p));
+  const sh = [compile(gl.VERTEX_SHADER, vs), compile(gl.FRAGMENT_SHADER, fs)], p = gl.createProgram(); gl.attachShader(p, sh[0]); gl.attachShader(p, sh[1]); gl.linkProgram(p);
+  const P = { p, sh, ok: false }; PROGS.push(P);
   const cache = {};
   const loc = n => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(p, n)));
   return {
-    p, use() { gl.useProgram(p); return this; },
+    p, use() { if (!P.ok) checkProg(P); gl.useProgram(p); return this; },
     f(n, ...v) { const l = loc(n); if (l === null) return this; if (v.length === 1) gl.uniform1f(l, v[0]); else if (v.length === 2) gl.uniform2f(l, v[0], v[1]); else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]); else gl.uniform4f(l, v[0], v[1], v[2], v[3]); return this; },
     v3(n, a) { const l = loc(n); if (l !== null) gl.uniform3f(l, a[0], a[1], a[2]); return this; },
     i(n, v) { const l = loc(n); if (l !== null) gl.uniform1i(l, v); return this; },

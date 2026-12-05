@@ -69,6 +69,21 @@ select { background: var(--wood); border: 1px solid var(--line); border-radius: 
 #load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
   background: radial-gradient(ellipse at 50% 40%, rgba(60, 34, 14, 0.55), rgba(10, 6, 4, 0.92) 70%); transition: opacity 0.6s, visibility 0.6s; }
 #load.gone { opacity: 0; visibility: hidden; }
+#app:has(#load:not(.gone)) > *:not(#load):not(#stage) { visibility: hidden; } body:has(#load:not(.gone)) > *:not(#app):not(script):not(style) { visibility: hidden; }
+#ldArt { width: min(320px, 76vw); height: auto; overflow: visible; }
+#ldArt path, #ldArt ellipse, #ldArt circle { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ldHouseGhost path { stroke: rgba(255,255,255,.12); stroke-width: 3; }
+.ldHouse path { stroke: var(--accent); stroke-width: 3.5; } .ldHouse .ldTree { stroke: #8fc46a; }
+#ldClipR { transition: width .35s ease-out; }
+.ldSun circle { fill: rgba(245,192,112,.85); stroke: none !important; } .ldRays path { stroke: rgba(245,192,112,.85); stroke-width: 3; }
+.ldRays { transform-origin: 196px 30px; animation: ldSpin 6s linear infinite; }
+.ldCloud ellipse { fill: rgba(255,255,255,.18); stroke: none !important; } .ldCloud { animation: ldDrift 7s ease-in-out infinite alternate; }
+@keyframes ldSpin { to { transform: rotate(360deg); } } @keyframes ldDrift { from { transform: translateX(-14px); } to { transform: translateX(26px); } }
+#ldBar { width: min(320px, 76vw); height: 8px; border-radius: 6px; background: rgba(255,255,255,.12); overflow: hidden; }
+#ldFill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #e8a03c, #f5c070, #e8a03c); background-size: 200% 100%; transition: transform .3s ease-out; animation: ldShine 1.6s linear infinite; }
+@keyframes ldShine { to { background-position: -200% 0; } }
+#ldPct { font: 600 13px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; opacity: .8; }
+#load.ready #ldBar, #load.ready #ldPct { display: none; }
 #load h1 { margin: 0; font: 700 clamp(44px, 9vw, 86px)/1 var(--f-title); color: var(--ink); text-shadow: 0 6px 30px #000; }
 #load p { margin: 0; color: var(--muted); max-width: 46ch; }
 #enter { background: var(--accent); color: var(--accent-ink); border: 0; font-weight: 700; font-size: 17px; padding: 12px 28px; border-radius: 12px; }
@@ -262,11 +277,31 @@ html, body { overscroll-behavior: none; touch-action: none; }
   <div id="rend" hidden><p id="rendMsg">Rendering…</p><div class="bar"><i id="rendBar"></i></div><button id="rendStop" type="button">Stop</button></div>
   <div id="load">
     <h1>Leo's House</h1>
-    <p id="loadMsg">Building the house…</p>
+    <svg id="ldArt" viewBox="0 0 240 120" aria-hidden="true">
+      <g class="ldSun"><circle cx="196" cy="30" r="13"/><g class="ldRays"><path d="M196 8v-6M196 58v-6M174 30h-6M224 30h-6M180 14l-4-4M212 46l4 4M212 14l4-4M180 46l-4 4"/></g></g>
+      <g class="ldCloud"><ellipse cx="60" cy="24" rx="18" ry="7"/><ellipse cx="74" cy="20" rx="12" ry="8"/></g>
+      <defs><clipPath id="ldClip"><rect id="ldClipR" x="0" y="0" width="0" height="120"/></clipPath></defs>
+      <g class="ldHouseGhost"><path d="M30 108h180M48 108V62l72-34 72 34v46M40 66l80-40 80 40M84 108V80h24v28M136 74h26v20h-26zM120 28v-14h12v20"/></g>
+      <g class="ldHouse" clip-path="url(#ldClip)"><path d="M30 108h180M48 108V62l72-34 72 34v46M40 66l80-40 80 40M84 108V80h24v28M136 74h26v20h-26zM120 28v-14h12v20"/><path class="ldTree" d="M18 108V84M18 84c-12 0-14-16-4-20 0-10 14-12 16-2 10 0 10 18-2 22z"/></g>
+    </svg>
+    <div id="ldBar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><div id="ldFill"></div></div>
+    <p id="loadMsg">Building the house…</p><p id="ldPct">0%</p>
     <button id="enter" type="button" hidden>Step inside</button>
     <p class="keys" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Space</kbd> jump · drag to look · <kbd>Shift</kbd> run · <kbd>V</kbd> walk or fly<br>Click doors to open them, small things to carry · <kbd>T</kbd> throws · right-drag pans · <kbd>1</kbd>–<kbd>0</kbd> places<br>Move things: drag anything · <kbd>R</kbd>/<kbd>F</kbd> or wheel rotates · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>P</kbd> pauses physics<br><kbd>C</kbd> crouches · <kbd>K</kbd> adds a camera point · <kbd>Shift</kbd>+<kbd>Enter</kbd> plays the path</p>
   </div>
 </div>
+<script>
+// loading progress: called between build stages so the page can draw
+window.__T0 = performance.now(); window.__READY = [];
+(() => { let p = 0, lastY = 0; const fill = document.getElementById('ldFill'), pct = document.getElementById('ldPct'), msg = document.getElementById('loadMsg'), clip = document.getElementById('ldClipR'), bar = document.getElementById('ldBar');
+  const show = () => { fill.style.transform = 'scaleX(' + (p / 100) + ')'; pct.textContent = Math.round(p) + '%'; clip.setAttribute('width', (p / 100 * 240).toFixed(1)); bar.setAttribute('aria-valuenow', Math.round(p)); };
+  window.__YLOG = []; window.__Y = (v, label) => { window.__YLOG.push([v, label, Math.round(performance.now())]); if (v < 0) v = Math.min(p + 1.5, 97); p = Math.max(p, v); show(); if (label) msg.textContent = label;
+    const now = performance.now(); if (now - lastY < 35) return Promise.resolve(); lastY = now;
+    return new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 60); }); };
+  window.__LOADED = () => { p = 100; show(); const s = ((performance.now() - window.__T0) / 1000).toFixed(1); msg.textContent = 'The house is ready · loaded in ' + s + ' s';
+    document.getElementById('load').classList.add('ready'); document.getElementById('enter').hidden = false; window.__loadSec = +s; console.log('Loaded in ' + s + ' s'); };
+})();
+</script>
 <script>
 /*SCRIPT*/
 </script>

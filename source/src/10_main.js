@@ -641,11 +641,11 @@ function frame(now) {
 
 // ---- start ----
 syncUI(); setMode('walk'); select(null); cam.fov = S.fov * DEG;
-settle(90); layCloths(); updateActive(PL.p);
+updateActive(PL.p); for (let i = 0; i < 4; i++) { settle(8); await __Y(-1, 'Letting things settle…'); } layCloths(); updateActive(PL.p);
 const savedLayout = store.get('layout4'); if (savedLayout) applyLayout(savedLayout);
 setCam(SHOTS.leo.v()); setFov(cam.fov / DEG); S.speed = +S.walkSp || 1.5; camMode = 'fly'; setCamMode('walk'); if (S.roof === undefined) S.roof = true; syncRoof(); $('ghost').checked = !!S.ghost;
 computeLight(0); resize();
-$('loadMsg').textContent = 'The house is ready.'; $('enter').hidden = false;
+
 if (isTouch) $('keys').textContent = 'Left stick walks · drag to look · tap a small thing to carry it · Move things lets you drag and throw anything.';
 $('enter').onclick = () => { $('load').classList.add('gone'); started = true; audioStart(); };
 window.__room = { toggleWell, WELL_ROPE, qrot, insideStatic, flyMove, setHand, SB_AABB, walkUpdate, walkTo, S, cam, PL, setCamMode, goPlace, whereAmI, objs, cloths, blanket, flyTo, SHOTS, setCam, computeLight, select, setMode, byName, undo, world, hangs, grabStart, grabEnd, hand,
@@ -653,4 +653,4 @@ window.__room = { toggleWell, WELL_ROPE, qrot, insideStatic, flyMove, setHand, S
   pickAt: (x, y) => { const r = canvas.getBoundingClientRect(); const h = pickAt((x - r.left) / r.width, (y - r.top) / r.height); return h ? (h.cloth ? 'cloth ' + h.t.toFixed(2) : h.o.name + ' ' + h.t.toFixed(2)) : null; },
   project(p) { const m = VIEW.vp, x = p[0], y = p[1], z = p[2], w = m[3] * x + m[7] * y + m[11] * z + m[15]; const r = canvas.getBoundingClientRect();
     return [r.left + ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * r.width, r.top + (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * r.height]; } };
-requestAnimationFrame(frame);
+__READY.push(() => requestAnimationFrame(frame));
