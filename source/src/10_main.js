@@ -159,7 +159,7 @@ function render(time) {
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, RT.ao2);
   depthU(progFinal.use()).i('uScene', 0).i('uDepth', 1).i('uBloom', 2).i('uShafts', 3).i('uAO', 4).f('uAOk', aoOn ? 0.85 : 0)
     .v3('uCam', cam.pos).v3('uSun', L.sun).v3('uSunC', L.sunC).f('uRes', W, H).f('uInk', S.ink == null ? LOOKCFG.ink : S.ink)
-    .f('uStroke', S.stroke * S.paint * (H / 720)).f('uSharp', 0.22 * (1 - clamp(S.paint, 0, 1))).f('uGrain', S.grain).f('uSat', S.sat * (GRADES[S.grade] || GRADES.natural).s).f('uExpo', S.expo).f('uBloomI', S.bloom * 0.16)
+    .f('uStroke', S.stroke * S.paint * (H / 720)).f('uSharp', (PERF.scale < 0.95 ? 0.06 : 0.14) * (1 - clamp(S.paint, 0, 1))).f('uGrain', S.grain).f('uSat', S.sat * (GRADES[S.grade] || GRADES.natural).s).f('uExpo', S.expo).f('uBloomI', S.bloom * 0.16)
     .f('uTime', time).f('uWarm', S.warm).f('uMotes', L.day * (1 - L.rain * 0.6)).f('uFlash', L.flash * 0.6);
   const G = GRADES[S.grade] || GRADES.natural; progFinal.v3('uShT', G.sh).v3('uHiT', G.hi).v3('uLift', G.lift).f('uContr', G.c).f('uBW', G.bw).f('uBars', letterBars(W, H));
   quad(null, W, H); gl.activeTexture(gl.TEXTURE0);

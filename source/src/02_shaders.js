@@ -25,7 +25,7 @@ if((abs(aM-13.)<.5||abs(aM-37.)<.5)&&dot(uModel[3].xyz,uModel[3].xyz)<1e-6){floa
 if(uFlut>0.&&(abs(aM-10.)<.5||abs(aM-19.)<.5)){float e=max(abs(aU.x-.5),abs(aU.y-.5))*2.;float edge=smoothstep(.3,1.,e)*(1.-aU.y*.6);
  P+=aN*uFlut*edge*(0.012*sin(uTime*9.+aU.x*6.+aU.y*4.)+0.008*sin(uTime*14.7+aU.x*11.));}
 vec4 w=uModel*vec4(P,1.);vW=w.xyz;vN=mat3(uModel)*aN;vC=aC;vU=aU;vM=aM;
-vL=uLVP*vec4(w.xyz+normalize(vN)*0.012,1.);gl_Position=uVP*w;vLZ=1.+gl_Position.w;}`;
+vL=uLVP*vec4(w.xyz+normalize(vN)*0.022,1.);gl_Position=uVP*w;vLZ=1.+gl_Position.w;}`;
 
 const VS_SHADOW = `#version 300 es
 layout(location=0) in vec3 aP;uniform mat4 uLVP,uModel;out float vY;void main(){vec4 w=uModel*vec4(aP,1.);vY=w.y;gl_Position=uLVP*w;}`;
@@ -246,7 +246,7 @@ void main(){
  if(emit>.5){o=vec4(alb*(0.4+uLampFl*3.2),1.);return;}
  vec3 lp=vL.xyz/vL.w*.5+.5;float sh=0.;
  if(lp.z>1.||lp.x<0.||lp.x>1.||lp.y<0.||lp.y>1.)sh=1.;else{vec2 ts=vec2(1.5/uSmSize);
-  for(int i=0;i<2;i++)for(int j=0;j<2;j++)sh+=texture(uShadow,vec3(lp.xy+(vec2(i,j)-.5)*ts,lp.z-0.0006));sh/=4.;}
+  for(int i=0;i<2;i++)for(int j=0;j<2;j++)sh+=texture(uShadow,vec3(lp.xy+(vec2(i,j)-.5)*ts,lp.z-0.0008));sh/=4.;}
  vec2 lq=vL.xy/vL.w*uLExt;float t=uTime*(0.25+uWind*1.2);
  float dp=fbm(lq*1.3+vec2(sin(t*.7),cos(t*.53))*0.1*(0.3+uWind));
  float ringD=max(abs(vW.x),abs(vW.z));float dap=mix(1.,smoothstep(0.40,0.58,dp),uDap*(1.-smoothstep(9.6,11.5,ringD))*(m==29?0.:1.));
@@ -332,8 +332,12 @@ vec3 lic(vec2 uv){ // smear the painted image along its edges: brush strokes
 vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);}
 void main(){
  vec2 uv=vUv;vec3 col=lic(uv);
- {vec2 tx=1./uRes;vec3 bl=(texture(uScene,uv+vec2(tx.x,0)).rgb+texture(uScene,uv-vec2(tx.x,0)).rgb+texture(uScene,uv+vec2(0,tx.y)).rgb+texture(uScene,uv-vec2(0,tx.y)).rgb)*.25;
-  col=max(col+(col-bl)*uSharp,vec3(0));}   // crisp edges in the clean look
+ {vec2 tx=1./uRes;vec3 cE=texture(uScene,uv+vec2(tx.x,0)).rgb,cW=texture(uScene,uv-vec2(tx.x,0)).rgb,cN=texture(uScene,uv+vec2(0,tx.y)).rgb,cS=texture(uScene,uv-vec2(0,tx.y)).rgb;
+  float lc=lum(col),lE=lum(cE),lW=lum(cW),lN=lum(cN),lS=lum(cS);float lo=min(lc,min(min(lE,lW),min(lN,lS))),hi=max(lc,max(max(lE,lW),max(lN,lS)));
+  float ctr=(hi-lo)/max(hi,0.08);
+  // edge smoothing (FXAA-style): blend along the edge so stair-stepped silhouettes don't crawl or flicker as you move
+  if(ctr>0.12){vec2 d=abs(lN-lS)>abs(lE-lW)?vec2(tx.x,0):vec2(0,tx.y);vec3 ea=(texture(uScene,uv+d*0.75).rgb+texture(uScene,uv-d*0.75).rgb)*.5;col=mix(col,ea,clamp((ctr-0.12)*1.6,0.,0.55));}
+  vec3 bl=(cE+cW+cN+cS)*.25;col=max(col+(col-bl)*uSharp*(1.-smoothstep(0.1,0.35,ctr)),vec3(0));}   // gentle crispness on surfaces, not on edges
  col*=mix(1.,texture(uAO,uv).r,uAOk);
  // ink lines on silhouettes: where the distance jumps
  if(uInk>0.01){vec2 tx=1./uRes;float z=linD(texture(uDepth,uv).r);

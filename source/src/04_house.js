@@ -162,7 +162,7 @@ function buildHouse() {
   box(0.9, 0.9 + 9 * run, 0, 1.6, 7.8, 7.9, C.woodD, M.PLANK, { g: 0 });
   stairRail([0.9, rise + 0.9, 7.85], [0.9 + 9 * run, 9 * rise + 0.9, 7.85]);
   stairRail([0.9 + 9 * run, 10 * rise + 0.9, 6.82], [0.9, FL[1] + 0.9, 6.82]);
-  railing(0.9, 6.8, 3.92, 6.8, y1, 0.95); railing(0.9, 7.9, 0.9, 8.85, y1, 0.95);
+  railing(2.52, 6.8, 3.92, 6.8, y1, 0.95); sbox(1.7, y1 + 0.45, 6.82, 1.6, 0.9, 0.08); // where the climbing stair rail rises above the floor it is the guard, so the gallery railing stops there railing(0.9, 7.9, 0.9, 8.85, y1, 0.95);
   const AR = (FL[2] - FL[1]) / 17, AX = [-7.0, -6.0];
   for (let j = 0; j < 17; j++) { const zt = -GR + run * (17 - j); step(AX[0], AX[1], zt - run, zt, y1, y1 + AR * (j + 1)); }
   stairRail([AX[1] + 0.02, y1 + 0.9 + AR, -GR + run * 17], [AX[1] + 0.02, FL[2] + 0.9, -GR]);

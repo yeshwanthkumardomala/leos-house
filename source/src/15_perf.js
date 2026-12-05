@@ -14,10 +14,11 @@ function perfFrame(ms) {
   if (PERF.bench) { PERF.bench.ft.push(ms); benchStep(ms / 1000); }
   const now = performance.now();
   // auto resolution: drop render size when frames run long, raise it back when there is headroom
-  if (S.dynres && !PERF.bench && !CINE.busy && now - PERF.lastAdj > 700 && PERF.ft.length >= 30) {
-    const r = PERF.ft.slice(-30), avg = r.reduce((a, b) => a + b, 0) / r.length;
-    const target = isTouch || S.quality === 'low' ? 33.4 : 16.9;
-    let ns = PERF.scale; if (avg > target * 1.18) ns = Math.max(0.55, PERF.scale - 0.08); else if (avg < target * 0.8) ns = Math.min(1, PERF.scale + 0.05);
+  // changes are rare and small, with a floor, so the picture doesn't pump or turn blocky (that read as flicker)
+  if (S.dynres && !PERF.bench && !CINE.busy && now - PERF.lastAdj > 2500 && PERF.ft.length >= 60) {
+    const r = PERF.ft.slice(-60), avg = r.reduce((a, b) => a + b, 0) / r.length;
+    const target = isTouch || S.quality === 'low' ? 33.4 : 16.9, floor = isTouch ? 0.7 : 0.78;
+    let ns = PERF.scale; if (avg > target * 1.3) ns = Math.max(floor, PERF.scale - 0.06); else if (avg < target * 0.75) ns = Math.min(1, PERF.scale + 0.04);
     if (ns !== PERF.scale) { PERF.scale = ns; PERF.lastAdj = now; resize(); } }
   if (!S.dynres && PERF.scale !== 1 && !PERF.bench) { PERF.scale = 1; resize(); }
   lagWatch(ms);

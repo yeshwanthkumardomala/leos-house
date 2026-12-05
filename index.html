@@ -643,7 +643,7 @@ if((abs(aM-13.)<.5||abs(aM-37.)<.5)&&dot(uModel[3].xyz,uModel[3].xyz)<1e-6){floa
 if(uFlut>0.&&(abs(aM-10.)<.5||abs(aM-19.)<.5)){float e=max(abs(aU.x-.5),abs(aU.y-.5))*2.;float edge=smoothstep(.3,1.,e)*(1.-aU.y*.6);
  P+=aN*uFlut*edge*(0.012*sin(uTime*9.+aU.x*6.+aU.y*4.)+0.008*sin(uTime*14.7+aU.x*11.));}
 vec4 w=uModel*vec4(P,1.);vW=w.xyz;vN=mat3(uModel)*aN;vC=aC;vU=aU;vM=aM;
-vL=uLVP*vec4(w.xyz+normalize(vN)*0.012,1.);gl_Position=uVP*w;vLZ=1.+gl_Position.w;}`;
+vL=uLVP*vec4(w.xyz+normalize(vN)*0.022,1.);gl_Position=uVP*w;vLZ=1.+gl_Position.w;}`;
 
 const VS_SHADOW = `#version 300 es
 layout(location=0) in vec3 aP;uniform mat4 uLVP,uModel;out float vY;void main(){vec4 w=uModel*vec4(aP,1.);vY=w.y;gl_Position=uLVP*w;}`;
@@ -864,7 +864,7 @@ void main(){
  if(emit>.5){o=vec4(alb*(0.4+uLampFl*3.2),1.);return;}
  vec3 lp=vL.xyz/vL.w*.5+.5;float sh=0.;
  if(lp.z>1.||lp.x<0.||lp.x>1.||lp.y<0.||lp.y>1.)sh=1.;else{vec2 ts=vec2(1.5/uSmSize);
-  for(int i=0;i<2;i++)for(int j=0;j<2;j++)sh+=texture(uShadow,vec3(lp.xy+(vec2(i,j)-.5)*ts,lp.z-0.0006));sh/=4.;}
+  for(int i=0;i<2;i++)for(int j=0;j<2;j++)sh+=texture(uShadow,vec3(lp.xy+(vec2(i,j)-.5)*ts,lp.z-0.0008));sh/=4.;}
  vec2 lq=vL.xy/vL.w*uLExt;float t=uTime*(0.25+uWind*1.2);
  float dp=fbm(lq*1.3+vec2(sin(t*.7),cos(t*.53))*0.1*(0.3+uWind));
  float ringD=max(abs(vW.x),abs(vW.z));float dap=mix(1.,smoothstep(0.40,0.58,dp),uDap*(1.-smoothstep(9.6,11.5,ringD))*(m==29?0.:1.));
@@ -950,8 +950,12 @@ vec3 lic(vec2 uv){ // smear the painted image along its edges: brush strokes
 vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.,1.);}
 void main(){
  vec2 uv=vUv;vec3 col=lic(uv);
- {vec2 tx=1./uRes;vec3 bl=(texture(uScene,uv+vec2(tx.x,0)).rgb+texture(uScene,uv-vec2(tx.x,0)).rgb+texture(uScene,uv+vec2(0,tx.y)).rgb+texture(uScene,uv-vec2(0,tx.y)).rgb)*.25;
-  col=max(col+(col-bl)*uSharp,vec3(0));}   // crisp edges in the clean look
+ {vec2 tx=1./uRes;vec3 cE=texture(uScene,uv+vec2(tx.x,0)).rgb,cW=texture(uScene,uv-vec2(tx.x,0)).rgb,cN=texture(uScene,uv+vec2(0,tx.y)).rgb,cS=texture(uScene,uv-vec2(0,tx.y)).rgb;
+  float lc=lum(col),lE=lum(cE),lW=lum(cW),lN=lum(cN),lS=lum(cS);float lo=min(lc,min(min(lE,lW),min(lN,lS))),hi=max(lc,max(max(lE,lW),max(lN,lS)));
+  float ctr=(hi-lo)/max(hi,0.08);
+  // edge smoothing (FXAA-style): blend along the edge so stair-stepped silhouettes don't crawl or flicker as you move
+  if(ctr>0.12){vec2 d=abs(lN-lS)>abs(lE-lW)?vec2(tx.x,0):vec2(0,tx.y);vec3 ea=(texture(uScene,uv+d*0.75).rgb+texture(uScene,uv-d*0.75).rgb)*.5;col=mix(col,ea,clamp((ctr-0.12)*1.6,0.,0.55));}
+  vec3 bl=(cE+cW+cN+cS)*.25;col=max(col+(col-bl)*uSharp*(1.-smoothstep(0.1,0.35,ctr)),vec3(0));}   // gentle crispness on surfaces, not on edges
  col*=mix(1.,texture(uAO,uv).r,uAOk);
  // ink lines on silhouettes: where the distance jumps
  if(uInk>0.01){vec2 tx=1./uRes;float z=linD(texture(uDepth,uv).r);
@@ -1580,7 +1584,7 @@ function buildHouse() {
   box(0.9, 0.9 + 9 * run, 0, 1.6, 7.8, 7.9, C.woodD, M.PLANK, { g: 0 });
   stairRail([0.9, rise + 0.9, 7.85], [0.9 + 9 * run, 9 * rise + 0.9, 7.85]);
   stairRail([0.9 + 9 * run, 10 * rise + 0.9, 6.82], [0.9, FL[1] + 0.9, 6.82]);
-  railing(0.9, 6.8, 3.92, 6.8, y1, 0.95); railing(0.9, 7.9, 0.9, 8.85, y1, 0.95);
+  railing(2.52, 6.8, 3.92, 6.8, y1, 0.95); sbox(1.7, y1 + 0.45, 6.82, 1.6, 0.9, 0.08); // where the climbing stair rail rises above the floor it is the guard, so the gallery railing stops there railing(0.9, 7.9, 0.9, 8.85, y1, 0.95);
   const AR = (FL[2] - FL[1]) / 17, AX = [-7.0, -6.0];
   for (let j = 0; j < 17; j++) { const zt = -GR + run * (17 - j); step(AX[0], AX[1], zt - run, zt, y1, y1 + AR * (j + 1)); }
   stairRail([AX[1] + 0.02, y1 + 0.9 + AR, -GR + run * 17], [AX[1] + 0.02, FL[2] + 0.9, -GR]);
@@ -4662,7 +4666,7 @@ function render(time) {
   gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, RT.ao2);
   depthU(progFinal.use()).i('uScene', 0).i('uDepth', 1).i('uBloom', 2).i('uShafts', 3).i('uAO', 4).f('uAOk', aoOn ? 0.85 : 0)
     .v3('uCam', cam.pos).v3('uSun', L.sun).v3('uSunC', L.sunC).f('uRes', W, H).f('uInk', S.ink == null ? LOOKCFG.ink : S.ink)
-    .f('uStroke', S.stroke * S.paint * (H / 720)).f('uSharp', 0.22 * (1 - clamp(S.paint, 0, 1))).f('uGrain', S.grain).f('uSat', S.sat * (GRADES[S.grade] || GRADES.natural).s).f('uExpo', S.expo).f('uBloomI', S.bloom * 0.16)
+    .f('uStroke', S.stroke * S.paint * (H / 720)).f('uSharp', (PERF.scale < 0.95 ? 0.06 : 0.14) * (1 - clamp(S.paint, 0, 1))).f('uGrain', S.grain).f('uSat', S.sat * (GRADES[S.grade] || GRADES.natural).s).f('uExpo', S.expo).f('uBloomI', S.bloom * 0.16)
     .f('uTime', time).f('uWarm', S.warm).f('uMotes', L.day * (1 - L.rain * 0.6)).f('uFlash', L.flash * 0.6);
   const G = GRADES[S.grade] || GRADES.natural; progFinal.v3('uShT', G.sh).v3('uHiT', G.hi).v3('uLift', G.lift).f('uContr', G.c).f('uBW', G.bw).f('uBars', letterBars(W, H));
   quad(null, W, H); gl.activeTexture(gl.TEXTURE0);
@@ -5866,10 +5870,11 @@ function perfFrame(ms) {
   if (PERF.bench) { PERF.bench.ft.push(ms); benchStep(ms / 1000); }
   const now = performance.now();
   // auto resolution: drop render size when frames run long, raise it back when there is headroom
-  if (S.dynres && !PERF.bench && !CINE.busy && now - PERF.lastAdj > 700 && PERF.ft.length >= 30) {
-    const r = PERF.ft.slice(-30), avg = r.reduce((a, b) => a + b, 0) / r.length;
-    const target = isTouch || S.quality === 'low' ? 33.4 : 16.9;
-    let ns = PERF.scale; if (avg > target * 1.18) ns = Math.max(0.55, PERF.scale - 0.08); else if (avg < target * 0.8) ns = Math.min(1, PERF.scale + 0.05);
+  // changes are rare and small, with a floor, so the picture doesn't pump or turn blocky (that read as flicker)
+  if (S.dynres && !PERF.bench && !CINE.busy && now - PERF.lastAdj > 2500 && PERF.ft.length >= 60) {
+    const r = PERF.ft.slice(-60), avg = r.reduce((a, b) => a + b, 0) / r.length;
+    const target = isTouch || S.quality === 'low' ? 33.4 : 16.9, floor = isTouch ? 0.7 : 0.78;
+    let ns = PERF.scale; if (avg > target * 1.3) ns = Math.max(floor, PERF.scale - 0.06); else if (avg < target * 0.75) ns = Math.min(1, PERF.scale + 0.04);
     if (ns !== PERF.scale) { PERF.scale = ns; PERF.lastAdj = now; resize(); } }
   if (!S.dynres && PERF.scale !== 1 && !PERF.bench) { PERF.scale = 1; resize(); }
   lagWatch(ms);
