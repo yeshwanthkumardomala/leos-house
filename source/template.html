@@ -1,0 +1,272 @@
+<title>Leo's House</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700&display=swap">
+<style>
+/* Layout: full-bleed painted room, a thin wooden top bar, a slide-out control drawer on the right. Single warm-dark look by choice. */
+:root {
+  --bg: #120c08; --wood: #241710; --panel: rgba(30, 20, 13, 0.9); --ink: #f3e6cf; --muted: #c2a984;
+  --accent: #e9a23b; --accent-ink: #2a1708; --line: rgba(243, 230, 207, 0.14); --rec: #e0533c;
+  --f-title: 'Kalam', 'Segoe Print', 'Comic Sans MS', cursive; --f-ui: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px/1.4 var(--f-ui); -webkit-user-select: none; user-select: none; }
+#app { position: fixed; inset: 0; }
+#stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #000; touch-action: none; }
+#c { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#c.drag { cursor: grabbing; } #c.over { cursor: pointer; }
+button, select, input { font: inherit; color: inherit; }
+button { background: rgba(243, 230, 207, 0.08); border: 1px solid var(--line); border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+button:hover { background: rgba(243, 230, 207, 0.16); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+#bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(rgba(18, 12, 8, 0.85), rgba(18, 12, 8, 0)); pointer-events: none; }
+#bar > * { pointer-events: auto; }
+.where { font: 600 12px/1 var(--f-ui); color: var(--muted); margin-left: 10px; letter-spacing: 0.02em; text-shadow: 0 1px 4px #000; white-space: nowrap; }
+.pgroup { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 8px 2px 0; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.brand { font: 700 22px/1 var(--f-title); color: var(--ink); letter-spacing: 0.01em; margin-right: auto; text-shadow: 0 2px 8px #000a; }
+.seg { display: flex; background: rgba(18, 12, 8, 0.7); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.seg button { border: 0; padding: 6px 12px; }
+#shots { max-height: calc(100vh - 90px); overflow-y: auto; position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(56px + env(safe-area-inset-top, 0px)); display: grid; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 190px; }
+#shots button { text-align: left; }
+#panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(330px, 92vw); background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto;
+  padding: calc(60px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) 16px; box-sizing: border-box; backdrop-filter: blur(6px); }
+details { border-bottom: 1px solid var(--line); padding: 8px 0; }
+summary { cursor: pointer; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; color: var(--muted); padding: 4px 0; list-style: none; }
+summary::after { content: '+'; float: right; } details[open] summary::after { content: '–'; }
+.row { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 8px; margin: 8px 0; }
+.row label { font-size: 13px; } .row output { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.row.two { grid-template-columns: 96px 1fr; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+select { background: var(--wood); border: 1px solid var(--line); border-radius: 8px; padding: 6px; width: 100%; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.note { font-size: 12px; color: var(--muted); margin: 6px 0; }
+#sel { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 6px; align-items: center;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; }
+#selName { font-weight: 700; padding: 0 6px; white-space: nowrap; }
+#bThrow { position: absolute; right: calc(86px + env(safe-area-inset-right, 0px)); bottom: calc(40px + env(safe-area-inset-bottom, 0px)); background: var(--accent); color: var(--accent-ink); border: 0; font-weight: 700; padding: 12px 18px; border-radius: 999px; }
+#hint { position: absolute; left: max(14px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); font-size: 12px; color: var(--muted); text-shadow: 0 1px 4px #000; max-width: 44ch; pointer-events: none; }
+#joy { position: absolute; left: calc(22px + env(safe-area-inset-left, 0px)); bottom: calc(28px + env(safe-area-inset-bottom, 0px)); width: 120px; height: 120px; border-radius: 50%; border: 2px solid var(--line); background: rgba(18, 12, 8, 0.35); touch-action: none; }
+#knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(243, 230, 207, 0.35); }
+#updown { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(28px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; justify-items: center; }
+#bRun { font-size: 13px !important; font-weight: 700; }
+#updown button { width: 52px; height: 52px; border-radius: 50%; font-size: 18px; background: rgba(18, 12, 8, 0.5); }
+#rec { position: absolute; left: 50%; transform: translateX(-50%); top: calc(60px + env(safe-area-inset-top, 0px)); background: var(--rec); color: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#guides { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(90deg, transparent calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.67% - 0.5px), rgba(255,255,255,.45) calc(66.67% - 0.5px), rgba(255,255,255,.45) calc(66.67% + 0.5px), transparent calc(66.67% + 0.5px)),
+  linear-gradient(180deg, transparent calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.67% - 0.5px), rgba(255,255,255,.45) calc(66.67% - 0.5px), rgba(255,255,255,.45) calc(66.67% + 0.5px), transparent calc(66.67% + 0.5px)); }
+#safeA { position: absolute; inset: 5%; border: 1px dashed rgba(255,255,255,.5); pointer-events: none; }
+#safeA::after { content: ''; position: absolute; inset: 5.5%; border: 1px dashed rgba(255,255,255,.3); }
+#rend { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; width: min(340px, 86vw); text-align: center; display: grid; gap: 12px; }
+#rend p { margin: 0; } #rend .bar { height: 8px; border-radius: 4px; background: rgba(243,230,207,.12); overflow: hidden; } #rend .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+#cKeys button { min-width: 38px; padding: 6px 8px; } #cKeys button.cur { outline: 2px solid var(--accent); }
+.shotRow { display: flex; gap: 6px; align-items: center; margin: 6px 0; } .shotRow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+#toast { position: absolute; left: 50%; transform: translateX(-50%); top: calc(96px + env(safe-area-inset-top, 0px)); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; max-width: 80vw; text-align: center; }
+#load { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px));
+  background: radial-gradient(ellipse at 50% 40%, rgba(60, 34, 14, 0.55), rgba(10, 6, 4, 0.92) 70%); transition: opacity 0.6s, visibility 0.6s; }
+#load.gone { opacity: 0; visibility: hidden; }
+#load h1 { margin: 0; font: 700 clamp(44px, 9vw, 86px)/1 var(--f-title); color: var(--ink); text-shadow: 0 6px 30px #000; }
+#load p { margin: 0; color: var(--muted); max-width: 46ch; }
+#enter { background: var(--accent); color: var(--accent-ink); border: 0; font-weight: 700; font-size: 17px; padding: 12px 28px; border-radius: 12px; }
+.keys { font-size: 12px; line-height: 1.7; }
+kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; font: 11px var(--f-ui); color: var(--ink); }
+.ic { display: none; }
+#resetMenu { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(56px + env(safe-area-inset-top, 0px)); display: grid; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; min-width: 220px; z-index: 5; }
+#resetMenu > button { text-align: left; } #resetAsk p { margin: 6px 2px; }
+#sheetGrip { display: none; }
+#mapBox { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); top: calc(60px + env(safe-area-inset-top, 0px)); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; z-index: 5; }
+#mapBox canvas { width: min(260px, 60vw); height: min(260px, 60vw); display: block; border-radius: 8px; touch-action: none; cursor: crosshair; } #mapBox p { margin: 4px 2px 0; }
+@media (max-width: 760px) { #mapBox { top: calc(100px + env(safe-area-inset-top, 0px)); } }
+#bar { z-index: 6; }
+@media (max-width: 1100px) { #bMap .tx, #bResetTop .tx, #bQual .tx, #bCine .tx, #bBuild .tx { display: none; } #bMap .ic, #bResetTop .ic, #bQual .ic, #bCine .ic, #bBuild .ic { display: inline; } } #panel { z-index: 4; } #shots, #resetMenu { z-index: 7; }
+html, body { overscroll-behavior: none; touch-action: none; }
+#panel, #shots, #resetMenu { touch-action: pan-y; overscroll-behavior: contain; }
+#bRun.on { background: var(--accent); color: var(--accent-ink); }
+@media (max-width: 560px) { #hint { display: none; } .where { display: block; margin: 4px 0 0; } .brand { font-size: 18px; } .seg button { padding: 6px 9px; } #bar button { padding: 6px 9px; } }
+/* phones: icon buttons, a bottom sheet for Controls, big thumb targets */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  #bar { gap: 6px; } .brand { font-size: 17px; } #hint { display: none; } .where { display: block; margin: 3px 0 0; font-size: 11px; }
+  #bar .tx { display: none; } #bar .ic { display: inline; font-size: 17px; line-height: 1; } #bar button { min-width: 40px; min-height: 38px; padding: 6px 8px; } #bSound { display: none; }
+  .seg button { min-height: 34px; }
+  #shots, #resetMenu { left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); top: calc(96px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 220px); overflow-y: auto; }
+  #sel { bottom: auto; top: calc(100px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 20px); flex-wrap: wrap; justify-content: center; }
+  #toast { top: calc(150px + env(safe-area-inset-top, 0px)); }
+  .row { grid-template-columns: 92px 1fr 46px; margin: 12px 0; } input[type=range] { height: 28px; } select, .btns button { min-height: 40px; } .chk input { width: 20px; height: 20px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .brand { flex-basis: 100%; }
+  .panelOpen #joy, .panelOpen #updown, .panelOpen #bThrow, .panelOpen #bRead { display: none !important; }
+  #panel { top: auto; left: 0; right: 0; width: auto; height: 58vh; border-left: 0; border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding-top: 26px; transition: height 0.25s; }
+  #panel.tall { height: 88vh; } #sheetGrip { display: block; position: sticky; top: -20px; margin: -18px auto 10px; width: 44px; height: 5px; border-radius: 3px; background: var(--muted); cursor: grab; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  #shots, #resetMenu { left: auto; width: min(320px, 70vw); top: calc(52px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 64px); }
+  #sel { top: calc(52px + env(safe-area-inset-top, 0px)); } #toast { top: calc(60px + env(safe-area-inset-top, 0px)); }
+  .panelOpen #updown, .panelOpen #bThrow, .panelOpen #bRead { display: none !important; }
+  #panel { width: min(360px, 58vw); padding-top: calc(54px + env(safe-area-inset-top, 0px)); } #joy { width: 104px; height: 104px; } #updown button { width: 46px; height: 46px; } }
+@media (pointer: fine) { #joy, #updown { display: none; } }
+@media (prefers-reduced-motion: reduce) { #load { transition: none; } }
+</style>
+<div id="app">
+  <div id="stage"><canvas id="c" aria-label="Leo's room, painted in 3D"></canvas><div id="guides" hidden></div><div id="safeA" hidden></div></div>
+  <header id="bar">
+    <div class="brand">Leo's House <span id="where" class="where"></span></div>
+    <div class="seg" role="group" aria-label="Camera">
+      <button id="mWalk" class="on" type="button">Walk</button><button id="mFly" type="button">Fly</button>
+    </div>
+    <button id="mMove" type="button"><span class="tx">Move things</span><span class="ic" aria-hidden="true">✋</span></button>
+    <button id="bSound" type="button">Sound on</button>
+    <button id="bShots" type="button"><span class="tx">Places</span><span class="ic" aria-hidden="true">⌖</span></button>
+    <button id="bMap" type="button" aria-label="Map"><span class="tx">Map</span><span class="ic" aria-hidden="true">◎</span></button>
+    <button id="bNote" type="button" aria-label="Invention notebook" title="Invention notebook (J)">📓</button>
+    <button id="bBuild" type="button" aria-label="Build" title="Build mode"><span class="tx">🔨 Build</span><span class="ic" aria-hidden="true">🔨</span></button>
+    <button id="bCine" type="button" aria-label="Cinematic" title="Cinematic mode (N)"><span class="tx">🎬 Cinematic</span><span class="ic" aria-hidden="true">🎬</span></button>
+    <button id="bQual" type="button" aria-label="Quality" title="Quality: Fast, Balanced or Beautiful"><span class="tx">◐ Balanced</span><span class="ic" aria-hidden="true">◐</span></button>
+    <button id="bResetTop" type="button" aria-label="Reset"><span class="tx">↺ Reset</span><span class="ic" aria-hidden="true">↺</span></button>
+    <button id="bPanel" type="button" aria-label="Controls"><span class="tx">Controls</span><span class="ic" aria-hidden="true">☰</span></button>
+  </header>
+  <div id="resetMenu" hidden role="menu" aria-label="Reset">
+    <p class="pgroup">Put back where it started</p>
+    <button type="button" data-r="room">The room I'm in</button>
+    <button type="button" data-r="sel">The selected thing</button>
+    <button type="button" data-r="house">The whole house</button>
+    <button type="button" data-r="outside">Everything outside</button>
+    <button type="button" data-r="all">Everything</button>
+    <div id="resetAsk" hidden><p id="resetQ"></p><div class="btns"><button id="resetYes" type="button" class="on">Put back</button><button id="resetNo" type="button">Cancel</button></div></div>
+  </div>
+  <div id="shots" hidden></div>
+  <aside id="panel" hidden aria-label="Controls"><div id="sheetGrip" aria-hidden="true"></div>
+    <details open><summary>Light</summary>
+      <div class="row"><label for="time">Time of day</label><input id="time" type="range" min="5" max="22" step="0.05"><output id="o_time"></output></div>
+      <div class="row"><label for="az">Sun direction</label><input id="az" type="range" min="-85" max="85" step="1"><output id="o_az"></output></div>
+      <div class="row"><label for="el">Sun height</label><input id="el" type="range" min="2" max="80" step="1"><output id="o_el"></output></div>
+      <div class="row"><label for="sunPow">Sun strength</label><input id="sunPow" type="range" min="0" max="2.5" step="0.01"><output id="o_sunPow"></output></div>
+      <div class="row"><label for="rays">Light rays</label><input id="rays" type="range" min="0" max="3" step="0.01"><output id="o_rays"></output></div>
+      <div class="row"><label for="warm">Warmth</label><input id="warm" type="range" min="0" max="1.5" step="0.01"><output id="o_warm"></output></div>
+      <div class="row"><label for="lampPow">Lantern</label><input id="lampPow" type="range" min="0" max="3" step="0.01"><output id="o_lampPow"></output></div>
+    </details>
+    <details open><summary>Climate</summary>
+      <div class="row two"><label for="weather">Weather</label><select id="weather"><option value="clear">Clear</option><option value="haze">Warm haze</option><option value="fog">Morning fog</option><option value="rain">Rain</option><option value="storm">Storm</option></select></div>
+      <div class="row two"><label for="season">Season</label><select id="season"><option value="monsoon">Monsoon green</option><option value="harvest">Golden harvest</option><option value="winter">Misty winter</option></select></div>
+      <div class="row"><label for="wind">Wind</label><input id="wind" type="range" min="0" max="1" step="0.01"><output id="o_wind"></output></div>
+      <div class="row"><label for="leaves">Leaf shadows</label><input id="leaves" type="range" min="0" max="1" step="0.01"><output id="o_leaves"></output></div>
+    </details>
+    <details open><summary>Camera</summary>
+      <div class="row"><label for="camX">Position X</label><input id="camX" type="range" min="-400" max="400" step="0.05"><output id="o_camX"></output></div>
+      <div class="row"><label for="camY">Height</label><input id="camY" type="range" min="-150" max="250" step="0.05"><output id="o_camY"></output></div>
+      <div class="row"><label for="camZ">Position Z</label><input id="camZ" type="range" min="-400" max="500" step="0.05"><output id="o_camZ"></output></div>
+      <div class="row"><label for="camPan">Pan</label><input id="camPan" type="range" min="-180" max="180" step="0.5"><output id="o_camPan"></output></div>
+      <div class="row"><label for="camTilt">Tilt</label><input id="camTilt" type="range" min="-89" max="89" step="0.5"><output id="o_camTilt"></output></div>
+      <div class="row"><label for="camRoll">Roll</label><input id="camRoll" type="range" min="-45" max="45" step="0.5"><output id="o_camRoll"></output></div>
+      <div class="btns"><button id="bLevel" type="button">Level the camera</button><label class="chk"><input id="roof" type="checkbox" checked> Show roof</label><label class="chk"><input id="ghost" type="checkbox"> Ghost (fly through walls)</label></div>
+      <div class="row two"><label for="cut">Show floors</label><select id="cut"><option value="all">Whole house</option><option value="first">Up to first floor</option><option value="ground">Ground floor only</option></select></div>
+      <div class="row two"><label for="walkSp">Walk speed</label><select id="walkSp"><option value="0.8">Slow</option><option value="1.5">Normal</option><option value="3">Run</option></select></div>
+      <div class="row two"><label for="flyX">Fly speed</label><select id="flyX"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option></select></div>
+      <div class="row"><label for="look">Turn speed</label><input id="look" type="range" min="0.3" max="2.5" step="0.1"><output id="o_look"></output></div>
+      <div class="btns"><label class="chk"><input id="smoothTurn" type="checkbox" checked> Smooth turning</label></div>
+      <p class="note">Walk: <kbd>Shift</kbd> runs, <kbd>C</kbd> crouches (▼ on touch). Fly goes through everything unless you switch Ghost off.</p>
+    </details>
+    <details open><summary>Cinematography</summary>
+      <div class="row"><label for="mm">Lens</label><input id="mm" type="range" min="12" max="135" step="1"><output id="o_mm"></output></div>
+      <div class="row two"><label for="fstop">Background blur</label><select id="fstop"><option value="0">Off (all sharp)</option><option value="16">f/16 slight</option><option value="8">f/8</option><option value="4">f/4</option><option value="2.8">f/2.8</option><option value="1.8">f/1.8</option><option value="1.2">f/1.2 dreamy</option></select></div>
+      <div class="row two"><label for="focusMode">Focus</label><select id="focusMode"><option value="auto">Auto (centre of frame)</option><option value="target">On the target</option><option value="manual">Manual distance</option></select></div>
+      <div class="row"><label for="focus">Focus distance</label><input id="focus" type="range" min="0.3" max="40" step="0.05"><output id="o_focus"></output></div>
+      <div class="btns"><button id="cTapFocus" type="button">Tap to focus</button><button id="cTarget" type="button">Pick target</button><button id="cTargetClr" type="button">Clear target</button></div>
+      <div class="row two"><label for="follow">Follow</label><select id="follow"><option value="off">Off</option><option value="aim">Keep target in frame</option><option value="chase">Follow the target</option></select></div>
+      <div class="row two"><label for="shake">Handheld</label><select id="shake"><option value="off">Off (tripod)</option><option value="light">Light</option><option value="walk">Walking</option><option value="heavy">Heavy</option></select></div>
+      <div class="btns"><label class="chk"><input id="mblur" type="checkbox"> Motion blur</label><label class="chk"><input id="cGuides" type="checkbox"> Thirds grid</label><label class="chk"><input id="cSafe" type="checkbox"> Safe area</label></div>
+      <div class="row two"><label for="bars">Letterbox</label><select id="bars"><option value="0">None</option><option value="1.85">1.85 : 1</option><option value="2.39">2.39 : 1 scope</option></select></div>
+      <div class="row two"><label for="grade">Look</label><select id="grade"><option value="natural">Natural</option><option value="golden">Golden hour</option><option value="monsoon">Monsoon</option><option value="film">Film</option><option value="teal">Teal and orange</option><option value="bw">Black and white</option><option value="night">Blue night</option></select></div>
+      <p class="pgroup">Camera path</p>
+      <p class="note">Frame a view and add it as a point (<kbd>K</kbd>). The camera glides through all points in order.</p>
+      <div class="btns"><button id="cAdd" type="button">Add point</button><button id="cRep" type="button">Replace point</button><button id="cDel" type="button">Delete point</button><button id="cClear" type="button">Clear</button></div>
+      <div class="btns" id="cKeys"></div>
+      <div class="row" id="cSegRow"><label for="cSeg">Time to here</label><input id="cSeg" type="range" min="0.5" max="20" step="0.5"><output id="o_cSeg"></output></div>
+      <div class="row two"><label for="kEase">Speed</label><select id="kEase"><option value="smooth">Smooth start and stop</option><option value="linear">Constant</option><option value="in">Speed up</option><option value="out">Slow down</option></select></div>
+      <div class="btns"><button id="cPlay" type="button">Play path</button><label class="chk"><input id="cLoop" type="checkbox"> Loop</label></div>
+      <p class="pgroup">Quick moves</p>
+      <p class="note">From the current view, around the target (or whatever is in the centre of the frame).</p>
+      <div class="row"><label for="kDur">Move length</label><input id="kDur" type="range" min="2" max="30" step="0.5"><output id="o_kDur"></output></div>
+      <div class="btns" id="cMoves"><button type="button" data-m="dolly">Dolly in</button><button type="button" data-m="truck">Slide sideways</button><button type="button" data-m="orbit">Orbit</button><button type="button" data-m="craneUp">Crane up</button><button type="button" data-m="craneDown">Crane down</button><button type="button" data-m="push">Push-in</button><button type="button" data-m="reveal">Reveal</button><button type="button" data-m="through">Fly-through</button><button type="button" data-m="drone">Drone flight</button></div>
+      <p class="pgroup">Shot list</p>
+      <div class="btns"><button id="cSaveShot" type="button">Save path as shot</button><button id="cPlayAll" type="button">Play all shots</button></div>
+      <div id="cShots"></div>
+    </details>
+    <details open><summary>Physics</summary>
+      <div class="row two"><label for="pPreset">World</label><select id="pPreset"><option value="real">Real world (Earth)</option><option value="moon">Moon</option><option value="mars">Mars</option><option value="zerog">Zero gravity</option><option value="bouncy">Bouncy</option><option value="ice">Ice rink</option><option value="heavy">Heavy things</option><option value="feather">Feather light</option><option value="custom">Custom</option></select></div>
+      <div class="row"><label for="pG">Gravity</label><input id="pG" type="range" min="0" max="25" step="0.01"><output id="o_pG"></output></div>
+      <div class="row"><label for="pF">Friction</label><input id="pF" type="range" min="0" max="1.2" step="0.01"><output id="o_pF"></output></div>
+      <div class="row"><label for="pB">Bounciness</label><input id="pB" type="range" min="0" max="0.95" step="0.01"><output id="o_pB"></output></div>
+      <div class="row"><label for="pW">Weight</label><input id="pW" type="range" min="0.1" max="5" step="0.05"><output id="o_pW"></output></div>
+      <div class="row"><label for="pH">Hand strength</label><input id="pH" type="range" min="50" max="1500" step="10"><output id="o_pH"></output></div>
+      <div class="row"><label for="pD">Air drag</label><input id="pD" type="range" min="0.2" max="10" step="0.1"><output id="o_pD"></output></div>
+      <div class="row"><label for="pCS">Cloth stiffness</label><input id="pCS" type="range" min="0.2" max="1" step="0.01"><output id="o_pCS"></output></div>
+      <div class="row"><label for="pCW">Cloth weight</label><input id="pCW" type="range" min="0.2" max="3" step="0.05"><output id="o_pCW"></output></div>
+      <div class="row"><label for="pCX">Cloth stretch</label><input id="pCX" type="range" min="0" max="0.3" step="0.01"><output id="o_pCX"></output></div>
+      <div class="row"><label for="slowmo">Time</label><input id="slowmo" type="range" min="0.05" max="2" step="0.01"><output id="o_slowmo"></output></div>
+      <div class="row two"><label for="pAcc">Accuracy</label><select id="pAcc"><option value="low">Fast (phones)</option><option value="normal">Normal</option><option value="high">High (steadier stacks)</option></select></div>
+      <div class="btns"><button id="pReal" type="button">Back to real world</button></div>
+      <div class="btns"><button id="bPause" type="button">Pause physics</button><button id="bSettle" type="button">Settle room</button></div>
+      <p class="note">Move things: drag to carry, flick to throw. Heavy things only slide; the heaviest won't budge. Walk: click or tap a small thing to carry it, T throws it.</p>
+      <p class="note"><b>Using things:</b> carry one thing and tap another to use it on it. Fill a pot at the tap, a water pot or the well bucket; put rice, vegetables and spices, or tea and milk, in it; firewood and then the matchbox go to the stove; set the pot on the stove; a plate or tumbler tapped on a cooked pot serves it. Tap lamps, the fireplace, the tap, curtains and shutters to work them. Lids come off; books open (Open book button) and tapping turns the page. Tap the well crank to lower the bucket.</p>
+    </details>
+    <details><summary>Scenes</summary>
+      <p class="note">Save the whole moment: where the camera is, the time, weather and season, the look, and where everything stands. Load it again for the next take.</p>
+      <div class="btns"><button id="scSave" type="button">Save scene</button></div>
+      <div id="scList"></div>
+    </details>
+    <details><summary>Paint style</summary>
+      <div class="row"><label for="paint">Clean ↔ Painted</label><input id="paint" type="range" min="0" max="1" step="0.01"><output id="o_paint"></output></div>
+      <div class="row"><label for="brush">Brush</label><input id="brush" type="range" min="0" max="3" step="1"><output id="o_brush"></output></div>
+      <div class="row"><label for="grain">Canvas grain</label><input id="grain" type="range" min="0" max="1.5" step="0.01"><output id="o_grain"></output></div>
+      <div class="row"><label for="sat">Colour</label><input id="sat" type="range" min="0" max="1.8" step="0.01"><output id="o_sat"></output></div>
+      <div class="row"><label for="expo">Exposure</label><input id="expo" type="range" min="0.3" max="2.5" step="0.01"><output id="o_expo"></output></div>
+      <div class="row"><label for="bloom">Glow</label><input id="bloom" type="range" min="0" max="2" step="0.01"><output id="o_bloom"></output></div>
+      <div class="row"><label for="stroke">Brush strokes</label><input id="stroke" type="range" min="0" max="2.5" step="0.01"><output id="o_stroke"></output></div>
+      <div class="row"><label for="ink">Ink lines</label><input id="ink" type="range" min="0" max="1.5" step="0.01"><output id="o_ink"></output></div>
+      <div class="row"><label for="bands">Light bands</label><input id="bands" type="range" min="0" max="1.3" step="0.01"><output id="o_bands"></output></div>
+    </details>
+    <details><summary>Output</summary>
+      <div class="row two"><label for="aspect">Frame</label><select id="aspect"><option value="fit">Fill screen</option><option value="16:9">16:9 YouTube</option><option value="9:16">9:16 Shorts / Reels</option><option value="1:1">1:1 Square</option><option value="4:5">4:5 Instagram</option><option value="2.39:1">2.39:1 Cinema</option></select></div>
+      <div class="row two"><label for="res">Resolution</label><select id="res"><option value="720">720p</option><option value="1080">1080p</option><option value="2160">4K</option></select></div>
+      <div class="row two"><label for="fps">Frame rate</label><select id="fps"><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select></div>
+      <div class="row"><label for="dur">Clip length</label><input id="dur" type="range" min="2" max="60" step="1"><output id="o_dur"></output></div>
+      <div class="row two"><label for="renderWhat">Render</label><select id="renderWhat"><option value="path">Camera path</option><option value="shots">All shots, back to back</option><option value="live">Current view (clip length)</option></select></div>
+      <div class="btns"><button id="bRender" type="button">Render video</button><button id="bShot" type="button">Save still</button><button id="bRec" type="button">Record live</button></div>
+      <p class="note" id="outNote">Render video draws every frame one by one, so it stays smooth at any resolution even on a slow laptop. Record live captures exactly what you do on screen.</p>
+    </details>
+    <details><summary>Layout &amp; quality</summary>
+      <div class="btns"><button id="bUndo" type="button">Undo</button><button id="bSave" type="button">Save layout</button><button id="bLoad" type="button">Load layout</button></div>
+      <div class="row two"><label for="resetWhat">Put back</label><select id="resetWhat"><option value="room">The room I'm in</option><option value="sel">The selected thing</option><option value="house">The whole house</option><option value="outside">Everything outside</option><option value="all">Everything</option></select></div>
+      <div class="btns"><button id="bReset" type="button">Reset to start</button></div>
+      <input id="fLoad" type="file" accept=".json,application/json" hidden>
+      <div class="row two"><label for="quality">Quality</label><select id="quality"><option value="low">⚡ Fast</option><option value="med">◐ Balanced</option><option value="high">✦ Beautiful</option></select></div>
+      <div class="row two"><label><input type="checkbox" id="vegOn" checked> Grass, ferns &amp; forest floor</label></div>
+      <div class="row two"><label><input type="checkbox" id="dynres" checked> Auto resolution (keeps it smooth)</label></div>
+      <div class="row two"><button id="bBench">Run benchmark (B)</button><button id="bStats">Stats (H)</button></div>
+      <p class="note">Your layout is remembered in this browser.</p>
+    </details>
+  </aside>
+  <div id="sel" hidden><span id="selName">Bed</span><button id="rotL" type="button" aria-label="Rotate left">⟲</button><button id="rotR" type="button" aria-label="Rotate right">⟳</button><button id="selReset" type="button" aria-label="Put it back where it started">↺ Put back</button><button id="selDone" type="button">Done</button></div>
+  <div id="hint"></div>
+  <button id="bThrow" type="button" hidden>Throw</button>
+  <div id="joy" aria-hidden="true"><div id="knob"></div></div>
+  <div id="updown"><button id="bRun" type="button" aria-label="Run">Run</button><button id="bUp" type="button" aria-label="Up or jump">▲</button><button id="bDn" type="button" aria-label="Down or crouch">▼</button></div>
+  <div id="rec" hidden>● REC <span id="recT">0.0</span>s</div>
+  <div id="toast" hidden></div>
+  <div id="mapBox" hidden><canvas id="mapC" width="440" height="440" aria-label="Map of Leo's hill"></canvas><p class="note">Tap a place to go there</p></div>
+  <div id="rend" hidden><p id="rendMsg">Rendering…</p><div class="bar"><i id="rendBar"></i></div><button id="rendStop" type="button">Stop</button></div>
+  <div id="load">
+    <h1>Leo's House</h1>
+    <p id="loadMsg">Building the house…</p>
+    <button id="enter" type="button" hidden>Step inside</button>
+    <p class="keys" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Space</kbd> jump · drag to look · <kbd>Shift</kbd> run · <kbd>V</kbd> walk or fly<br>Click doors to open them, small things to carry · <kbd>T</kbd> throws · right-drag pans · <kbd>1</kbd>–<kbd>0</kbd> places<br>Move things: drag anything · <kbd>R</kbd>/<kbd>F</kbd> or wheel rotates · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>P</kbd> pauses physics<br><kbd>C</kbd> crouches · <kbd>K</kbd> adds a camera point · <kbd>Shift</kbd>+<kbd>Enter</kbd> plays the path</p>
+  </div>
+</div>
+<script>
+/*SCRIPT*/
+</script>
