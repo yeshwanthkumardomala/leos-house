@@ -426,7 +426,7 @@ function m4seg(o, a, b, t) {
   o[8] = z[0] * t; o[9] = z[1] * t; o[10] = z[2] * t; o[11] = 0; o[12] = a[0]; o[13] = a[1]; o[14] = a[2]; o[15] = 1; return o;
 }
 
-;await __Y(1.1, "…");
+;await __Y(1.0, "…");
 // ===== 01_geo.js =====
 // ---------- geometry builder ----------
 // vertex: pos3 nrm3 col3 uv2 mat1 = 12 floats
@@ -614,7 +614,7 @@ function buildMesh(gl, gb) {
   return { vao, count: idx.length, min: mn, max: mx, pos, idx };
 }
 
-;await __Y(2.2, "…");
+;await __Y(2.1, "…");
 // ===== 02_shaders.js =====
 // ---------- shaders ----------
 const GLSL_NOISE = `
@@ -655,7 +655,7 @@ precision highp float;precision highp sampler2DShadow;
 in vec3 vW,vN,vC;in vec2 vU;in float vM;in vec4 vL;in float vLZ;in vec3 vO,vON;out vec4 o;uniform sampler2D uDet,uBoard,uKolam,uPaintTex;uniform vec4 uKolamR;uniform float uDetail;uniform vec3 uWallO,uWallI,uRoofT;
 uniform sampler2DShadow uShadow;uniform float uOff,uSeason,uLogK;uniform vec4 uTint;uniform float uCut,uPaint,uHi,uSmSize,uLExt,uTime,uWind,uDap,uNight,uRain,uFog,uSkyExp,uLampFl;
 uniform vec3 uSun,uSunC,uSky,uAmb,uCam;uniform vec3 uLampP[6],uLampC[6];
-uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint;uniform float uToon,uShTintK,uRim;uniform vec3 uSplash[4];uniform vec4 uPond;
+uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint,uShHue,uLitHue,uRimC;uniform float uToon,uShTintK,uRim,uArc;uniform vec3 uSplash[4];uniform vec4 uPond;
 ${GLSL_NOISE}${GLSL_FIELD}
 vec3 sky(vec3 p){
  vec2 q=vec2(p.x,p.y);float t=uTime;
@@ -860,7 +860,7 @@ void main(){
    if(dk==1||dk==2){float pd=length(vW.xz-uPond.xy);wetD=smoothstep(uPond.z+1.6,uPond.z+0.3,pd)*smoothstep(uPond.w+0.5,uPond.w+0.05,vW.y);alb*=1.-0.42*wetD;}   // dark, wet stones and mud at the waterline
    if(dk==5){alb*=mix(1.,0.55+0.9*C.h,k);}
   }}alb=mix(alb,uTint.rgb,uTint.a);if(uOff>.5&&(emit>.5||m==18)){emit=0.;alb*=m==8?0.05:0.35;}
- float dk=dab(vW,n)*uPaint*(m==2?0.55:1.);alb*=0.94+0.12*dk;alb=mix(alb,alb*vec3(1.07,0.98,0.9),dk*0.25*uPaint);
+ float dk=dab(vW,n)*(uPaint+0.55*uArc*smoothstep(70.,20.,length(vW-uCam)))*(m==2?0.55:1.);alb*=0.94+0.12*dk;alb=mix(alb,alb*vec3(1.07,0.98,0.9),dk*0.25*uPaint);
  if(emit>.5){o=vec4(alb*(0.4+uLampFl*3.2),1.);return;}
  vec3 lp=vL.xyz/vL.w*.5+.5;float sh=0.;
  if(lp.z>1.||lp.x<0.||lp.x>1.||lp.y<0.||lp.y>1.)sh=1.;else{vec2 ts=vec2(1.5/uSmSize);
@@ -873,7 +873,7 @@ void main(){
  float lit=sh*dap*diff;
  float under=0.;if(!inPlat(vW.xz)&&inField(vW.xz)){vec4 F=fieldAt(vW.xz);under=smoothstep(0.3,0.8,F.y)*step(vW.y,F.z-1.5);}
  lit*=mix(1.,smoothstep(0.6,0.78,fbm(vW.xz*0.22+vec2(uTime*0.015,0.)))*0.85,under);     // deep forest: only flecks of sun reach the floor
- vec3 sun=uSunC*lit;
+ vec3 sun=uSunC*lit*mix(vec3(1),uLitHue,uArc);
  float ring=max(abs(vW.x),abs(vW.z));float roofY=ring>7.?8.8-1.175*(ring-7.):8.8-0.8*(7.-ring);
  float indoor=step(ring,9.15)*step(vW.y,roofY-0.05)*smoothstep(2.6,3.6,ring);
   vec3 fill=uSky*(0.5+0.3*n.y)*mix(1.,0.4,indoor);
@@ -881,7 +881,7 @@ void main(){
  float ao=1.-0.5*under;
  vec3 lamp=vec3(0),ll=vec3(0,1,0);float dl=9.;vec3 lampC=vec3(0);
  for(int i=0;i<6;i++){vec3 tl=uLampP[i]-vW;float d=length(tl);vec3 l=tl/d;lamp+=uLampC[i]*(max(dot(n,l),0.)*.8+.2)/(1.+d*d*2.2);if(d<dl){dl=d;ll=l;lampC=uLampC[i];}}
- vec3 col=alb*(sun*(0.42+0.58*indoor)+(fill+amb)*ao+lamp);
+ vec3 col=alb*(sun*(0.42+0.58*indoor)+(fill+amb)*ao*mix(vec3(1),uShHue*0.92,uArc*0.85)+lamp*(1.+uArc*0.35));   // Arcane: cool, deeper fill; warm lamps glow a bit more
  float fres=pow(1.-max(dot(n,V),0.),3.);
  col+=alb*fres*(uSunC*0.05+uSky*0.12+lampC*0.04)*ao;
  {float gls=(m==47)?0.4:(m==29)?0.55:(m==1)?0.3:(m==30||m==35||m==32)?0.12:(m==13||m==40||m==42)?0.28:(m==17)?0.2:(m==4||m==5||m==12||m==21||m==25)?0.0:0.06;
@@ -891,8 +891,10 @@ void main(){
  if(m==16||m==18){vec3 hv=normalize(uSun+V);col+=uSunC*pow(max(dot(n,hv),0.),40.)*0.5*lit+lampC*pow(max(dot(n,normalize(ll+V)),0.),30.)*0.4/(1.+dl*dl*3.);}
  if(m==18)col+=c18(alb);
  if(m==40||m==44||m==42||m==45)col+=alb*uSunC*(0.06+0.45*pow(max(dot(-V,uSun),0.),4.))*sh*vU.y*(1.-under*0.7);   // light glowing through blades
- col=mix(col,col*uShTint,(1.-lit)*uShTintK*(1.-indoor*0.5));     // shadows turn cool violet, not grey
+ col=mix(col,col*mix(uShTint,uShHue,uArc),(1.-lit)*(uShTintK+0.3*uArc)*(1.-indoor*0.5*(1.-uArc*0.6)));     // shadows turn cool (teal/violet by time of day), not grey
+ if(uArc>0.01){float lc=dot(col,vec3(.299,.587,.114));col=max(mix(vec3(lc),col,1.+uArc*(0.1+0.28*(1.-lit))),0.);}   // Arcane: rich, saturated shadows
  col+=alb*(uSky*0.5+uSunC*0.06)*pow(fres,1.5)*uRim*(1.-indoor);                 // a soft rim of sky light on silhouettes
+ col+=uRimC*pow(fres,1.4)*uArc*(0.3+0.7*lit)*(1.-indoor*0.6);                  // Arcane: coloured edge light (gold, teal, magenta by time of day)
  if(uRain>0.05&&indoor<0.5&&n.y>0.8&&(m==31||m==33||m==30||m==35||m==1)){float pm=smoothstep(0.6,0.7,fbm(vW.xz*0.45+3.))*smoothstep(0.85,0.97,n.y)*min(1.,uRain);
   col*=1.-0.3*min(1.,uRain);vec3 r=reflect(-V,vec3(0.,1.,0.)+vec3(sin(vW.x*9.+uTime*3.),0.,cos(vW.z*8.+uTime*2.7))*0.02);vec3 skyc=mix(uHor,uTop,clamp(r.y*2.,0.,1.))*uSkyExp*0.32;
   col=mix(col,skyc,pm*0.75);}
@@ -1125,7 +1127,7 @@ const FS_PT = `#version 300 es
 precision highp float;in float vA;in float vLZ;out vec4 o;uniform vec3 uCol;uniform float uLogK;
 void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.0,length(d))*vA*0.35;o=vec4(uCol*a,a);}`;
 
-;await __Y(3.3, "…");
+;await __Y(3.1, "…");
 // ===== 02b_veg.js =====
 // ---------- vegetation drawn straight from the GPU: grass, rice, wildflowers, ferns and forest trunks ----------
 // Nothing is stored per blade. Each instance is a cell of a grid locked to the world around the camera; a hash of
@@ -1292,7 +1294,7 @@ void main(){int m=int(vM+.5);
  float up=step(0.55,abs(normalize(vN).y));
  o=vec4(m==31?up:0.,m==37?1.:0.,m==39?1.:0.,1.);}`;
 
-;await __Y(4.4, "Waking up the graphics…");
+;await __Y(4.1, "Waking up the graphics…");
 // ===== 03_gl.js =====
 // ---------- GL helpers ----------
 const canvas = document.getElementById('c');
@@ -1383,7 +1385,7 @@ function makeTargets(w, h, ms) {
   RT.scene = fbo(RT.color, RT.depth);
   RT.msF = null; RT.msC = null; RT.msD = null;
   if (ms) {
-    RT.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, gl.RGBA16F, w, h);
+    RT.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, hasFloat ? gl.RGBA16F : gl.RGBA8, w, h);
     RT.msD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msD); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, gl.DEPTH_COMPONENT32F, w, h);
     RT.msF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.msF);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, RT.msC);
@@ -1418,7 +1420,7 @@ function makeShadow(size) {
   SM.fb = fbo(null, SM.tex);
 }
 
-;await __Y(7.7, "Raising the walls…");
+;await __Y(7.2, "Raising the walls…");
 // ===== 04_house.js =====
 // ---------- Leo's courtyard house (Western Ghats) ----------
 // World: x west(-)→east(+), z north(-)→south(+), y up. House 16 × 16 m centred at 0, front entrance on the south (+z).
@@ -1774,7 +1776,7 @@ function buildBackdrop() { // sky cylinder, drawn around the camera
   const g = new GB(); g.cyl(0, -700, 0, 1700, 1800, 48, [1, 1, 1], M.SKY, { exact: true, caps: true, keepSeg: true }); return g;
 }
 
-;await __Y(12.1, "Shaping the hills…");
+;await __Y(11.4, "Shaping the hills…");
 // ===== 04a_terrain.js =====
 // ---------- the hill: Leo's house sits alone on the flat top of a rounded Western Ghats hill ----------
 // Plateau (house + plot) x −24…24, z −22…20 at y = −0.6. Slopes fall away on every side to a valley ~320 m out,
@@ -1860,7 +1862,7 @@ const terrainUp = (x, z) => TH(x, z) + 0.0; // placement helper
 // a point on the contour line at (wobbled) distance dd, in direction a from the house
 function pointAt(a, dd) { let lo = 0, hi = 900; const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ddOf(c * m, s * m) < dd) lo = m; else hi = m; } return [c * lo, s * lo]; }
 
-;await __Y(13.2, "Planting the banyan and the garden…");
+;await __Y(12.4, "Planting the banyan and the garden…");
 // ===== 04b_grounds.js =====
 // ---------- the grounds: a 40 × 32 m plot round the house, then the stream, the forest and the Ghats beyond ----------
 // Plot x −20…20 (west…east), z −17…15 (back…front). Ground level y = −0.6.
@@ -2330,7 +2332,7 @@ function buildGrounds() {
 }
 const GROUNDS_GB = buildGrounds();
 
-;await __Y(28.6, "Making the furniture…");
+;await __Y(26.9, "Making the furniture…");
 // ===== 05_props.js =====
 // ---------- furniture & props (each one a movable object) ----------
 // local frame: origin at the object's floor/base centre; "front" faces local +z (wall items: back against z=0)
@@ -2728,7 +2730,7 @@ const PHYS = {
 };
 for (const d of OBJ_DEFS) { if (!d.phys && PHYS[d.name]) d.phys = PHYS[d.name]; }
 
-;await __Y(29.7, "Making the furniture…");
+;await __Y(28.0, "Making the furniture…");
 // ===== 05b_houseprops.js =====
 // ---------- house-wide movable things (world coordinates) ----------
 function doorLeaf(g, W, H, dark) {
@@ -2849,7 +2851,7 @@ def('swing', 'Swing', 'floor', [-4.05, 0.5, -0.6], 0, g => {
   for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; g.box(Math.cos(a) * 0.08, 0.08, Math.sin(a) * 0.08, 0.006, 0.12, 0.006, C.brass, M.METAL, { rz: Math.cos(a) * 0.5, rx: -Math.sin(a) * 0.5 }); }
 }, { world: true, small: true, lamp: [0, 0.08, 0], phys: { mass: 1.5, shapes: [SB(0, 0.0, 0, 0.26, 0.14, 0.26)] }, hangOpt: { chain: true, anchor: [x, 2.97, z], pivot: [0, 0.12, 0], len: 0.9 } }));
 
-;await __Y(30.8, "Making the furniture…");
+;await __Y(29.0, "Making the furniture…");
 // ===== 05c_rooms.js =====
 // ---------- furnishing every room (world coordinates; real sizes) ----------
 // Front of each piece is local +z. Against the north wall ry=0, south wall ry=PI, west wall ry=PI/2, east wall ry=-PI/2.
@@ -3193,7 +3195,7 @@ const hangPic = (name, label, anchor, ry, W, H, mat, col) => {
 F('cw_table', 'Tea table', [3.9, 0, -2.9], 0, g => tableG(g, 0.6, 0.6, 0.5, WD.R, WD.D), { solid: true, phys: { mass: 8, furn: true, shapes: tableSh(0.6, 0.6, 0.5) }, surfaces: [{ x0: -0.3, x1: 0.3, z0: -0.3, z1: 0.3, y: 0.5 }] });
 F('cw_tea', 'Tea set', [3.9, 0.5, -2.9], 0, g => { g.ell(0, 0.08, 0, 0.08, 0.075, 0.08, BRASS, M.METAL, 12); g.cyl(0.08, 0.06, 0, 0.012, 0.1, 6, BRASS, M.METAL, { rz: -0.9 }); g.cyl(0.18, 0, 0.1, 0.035, 0.06, 10, [0.85, 0.82, 0.75], M.SHEET, { exact: true }); }, { small: true, phys: { mass: 1 } });
 
-;await __Y(31.9, "Making the furniture…");
+;await __Y(30.0, "Making the furniture…");
 // ===== 05d_upper.js =====
 // ---------- first floor and attic furniture ----------
 const Y1 = FL[1], Y2 = FL[2];
@@ -3343,7 +3345,7 @@ function linenStack(g, n, col) { srand(n * 7); for (let i = 0; i < n; i++) g.box
   F('a_basket', 'Basket', [4.3, Y2, -5.6], 0, g => basketG(g, 0.24, 0.3), { small: true, phys: { mass: 1.2, shapes: [SC(0, 0, 0, 0.24, 0.31)] } });
 }
 
-;await __Y(33.0, "Making the furniture…");
+;await __Y(31.1, "Making the furniture…");
 // ===== 05e_outprops.js =====
 // ---------- movable things outside: well bucket, hay, fruit, firewood, stream stones, garden tools ----------
 // The well bucket hangs on its rope from the pulley; tap the crank to lower it into the water or wind it back up.
@@ -3438,7 +3440,7 @@ F('o_stool', 'Milking stool', [17.4, GY + 0.1, -12.1], 0.3, g => stoolG(g, 0.15,
 F('o_broom', 'Coconut broom', [-2.75, GY, -11.95], 0, g => { g.cyl(0, 0.25, 0, 0.035, 0.75, 6, [0.55, 0.42, 0.2], M.STRAW, { r2: 0.015 }); g.cyl(0, 0, 0, 0.08, 0.3, 10, [0.5, 0.4, 0.2], M.STRAW, { r2: 0.035 }); },
   { small: true, phys: { mass: 0.6, shapes: [SC(0, 0, 0, 0.07, 1.0)] }, rz: 0.12 });
 
-;await __Y(34.1, "Making the furniture…");
+;await __Y(32.1, "Making the furniture…");
 // ===== 05f_kitchen.js =====
 // ---------- kitchen things for cooking, and jars with lids that come off ----------
 {
@@ -3517,7 +3519,7 @@ F('o_broom', 'Coconut broom', [-2.75, GY, -11.95], 0, g => { g.cyl(0, 0.25, 0, 0
   F('d_tiffinlid', 'Tiffin lid', [-1.45, 0.87 + 0.21, -HS + 0.15 + 0.23], 0, g => { g.ell(0, 0, 0, 0.076, 0.02, 0.076, STEEL2, M.METAL, 16); g.box(0, 0.05, 0, 0.19, 0.012, 0.02, STEEL2, M.METAL); }, { small: true, phys: { mass: 0.12, shapes: [SB(0, 0.01, 0, 0.15, 0.025, 0.15)] }, lidOf: 'd_tiffin' });
 }
 
-;await __Y(35.2, "Making the furniture…");
+;await __Y(33.1, "Making the furniture…");
 // ===== 05g_making.js =====
 // ---------- things for making: loose paper (crumple, tear), a dustbin, whiteboard markers and a duster ----------
 const BOARD = { lx: -0.9, ly: 1.38, w: 1.1, h: 0.75 };   // whiteboard on Leo's room wall by the door (room-local frame)
@@ -3546,7 +3548,7 @@ def('duster', 'Duster', 'floor', [BOARD.lx + 0.3, BOARD.ly - BOARD.h / 2 - 0.035
   g.box(0, 0.018, 0, 0.13, 0.025, 0.05, [0.55, 0.38, 0.22], M.WOOD, { r: 0.006 }); g.box(0, 0.003, 0, 0.13, 0.01, 0.05, [0.2, 0.2, 0.24], M.RUG, { r: 0.003 });
 }, { small: true, duster: true, phys: { mass: 0.06 } });
 
-;await __Y(36.3, "Hanging the curtains…");
+;await __Y(34.2, "Hanging the curtains…");
 // ===== 06_cloth.js =====
 // ---------- cloth (the bed blanket) ----------
 // physics settings anyone can tune (see the Physics section): real-world values by default
@@ -3658,7 +3660,7 @@ class Cloth {
   centroid() { let x = 0, y = 0, z = 0; for (let i = 0; i < this.n; i++) { x += this.p[i * 3]; y += this.p[i * 3 + 1]; z += this.p[i * 3 + 2]; } return [x / this.n, y / this.n, z / this.n]; }
 }
 
-;await __Y(37.4, "Putting things in their places…");
+;await __Y(35.2, "Putting things in their places…");
 // ===== 07_world.js =====
 // ---------- world: objects, physics, cloth, picking, camera ----------
 const meshRoom = buildMesh(gl, HOUSE_GB), meshGrounds = buildMesh(gl, GROUNDS_GB), meshFar = buildMesh(gl, GROUNDS_FAR_GB), meshTerr = buildMesh(gl, GROUNDS_TERR_GB), meshPond = buildMesh(gl, POND_GB), meshRoof = buildMesh(gl, buildRoof()), meshSky = buildMesh(gl, buildBackdrop());
@@ -4160,7 +4162,7 @@ function updateActive(center) {
   }
 }
 
-;await __Y(45.1, "Growing the grass…");
+;await __Y(42.4, "Growing the grass…");
 // ===== 07c_veg.js =====
 // ---------- vegetation: ground maps (built once) and the instanced draw ----------
 const progVeg = program(VS_VEG, FS_MAIN);
@@ -4259,7 +4261,7 @@ function drawSpray(W, H, time) {
 }
 window.__VEG = VEG; window.__REEDS = REEDS;
 
-;await __Y(46.2, "Lighting the lamps…");
+;await __Y(43.5, "Lighting the lamps…");
 // ===== 08_light.js =====
 // ---------- settings, lighting, rendering, input, UI ----------
 const $ = id => document.getElementById(id);
@@ -4334,10 +4336,32 @@ function computeLight(time) {
   L.flash = flash * (Math.sin(time * 60) > 0 ? 1 : 0.4);
   if (L.flash > 0) { L.sky = vadd(L.sky, sc3([0.7, 0.75, 1.0], L.flash * 2.5)); L.skyExp *= 1 + L.flash * 2; }
   if (S.season !== 'monsoon') seasonLight();
+  arcLight(day, low);
+}
+// ---- one time-of-day track for the Arcane colour script: shadow hue, warm light hue, rim colour and grade all follow S.time ----
+const ARC_KEYS = [ // t, shadow hue, lit hue, rim colour, grade shadows, grade highlights, lift
+  [0, [0.45, 0.55, 1.12], [0.9, 0.95, 1.1], [0.4, 0.55, 1.0], [0.8, 0.88, 1.12], [1.02, 0.98, 0.96], [0, 0.01, 0.03]],
+  [5.6, [0.62, 0.78, 1.04], [1.08, 0.9, 0.82], [1.0, 0.7, 0.62], [0.86, 0.95, 1.08], [1.08, 0.98, 0.9], [0.01, 0.012, 0.02]],
+  [9, [0.6, 0.86, 0.98], [1.06, 1.0, 0.9], [0.95, 0.95, 1.0], [0.88, 0.98, 1.05], [1.06, 1.0, 0.9], [0.005, 0.01, 0.015]],
+  [13, [0.68, 0.68, 1.06], [1.07, 1.0, 0.86], [1.0, 0.9, 0.72], [0.9, 0.95, 1.06], [1.07, 1.0, 0.86], [0.01, 0.008, 0.01]],
+  [16.6, [0.55, 0.82, 0.97], [1.16, 0.9, 0.72], [1.0, 0.6, 0.72], [0.8, 0.97, 1.1], [1.12, 0.96, 0.8], [0.012, 0.008, 0.015]],
+  [18.4, [0.6, 0.6, 1.08], [1.2, 0.8, 0.7], [1.0, 0.45, 0.62], [0.82, 0.86, 1.1], [1.14, 0.92, 0.8], [0.015, 0.005, 0.02]],
+  [19.6, [0.5, 0.6, 1.12], [1.0, 0.86, 0.82], [0.5, 0.7, 1.0], [0.78, 0.88, 1.12], [1.1, 0.95, 0.82], [0.005, 0.01, 0.03]],
+  [24, [0.45, 0.55, 1.12], [0.9, 0.95, 1.1], [0.4, 0.55, 1.0], [0.8, 0.88, 1.12], [1.02, 0.98, 0.96], [0, 0.01, 0.03]]];
+L.grade = { sh: [1, 1, 1], hi: [1, 1, 1], lift: [0, 0, 0], c: 1.08, bw: 0, s: 1.1 };
+function arcLight(day, low) {
+  const t = ((S.time % 24) + 24) % 24; let i = 0; while (i < ARC_KEYS.length - 2 && ARC_KEYS[i + 1][0] <= t) i++;
+  const A = ARC_KEYS[i], B = ARC_KEYS[i + 1], k = smooth(0, 1, (t - A[0]) / (B[0] - A[0]));
+  L.shHue = mix3(A[1], B[1], k); L.litHue = mix3(A[2], B[2], k);
+  const rimI = 0.06 * (vlen(L.sunC) * 0.5 + 1.2) * (0.5 + 0.5 * day) + 0.05 * L.night;
+  L.rimC = sc3(mix3(A[3], B[3], k), rimI);
+  const amp = (v, g) => v.map(x => 1 + (x - 1) * g); L.grade.sh = amp(mix3(A[4], B[4], k), 1.7); L.grade.hi = amp(mix3(A[5], B[5], k), 1.5); L.grade.lift = mix3(A[6], B[6], k); L.grade.c = 1.14; L.grade.s = 1.16;
+  L.arc = S.style === 'arcane' ? clamp(S.arcK == null ? 0.8 : S.arcK, 0, 1) : 0;
+  if (L.arc > 0) L.rays *= 1 + low * 0.9 * day * L.arc;   // golden hour: stronger shafts of light
 }
 
 
-;await __Y(47.3, "Tuning the sounds…");
+;await __Y(44.5, "Tuning the sounds…");
 // ===== 09_audio.js =====
 // ---------- sound, made in code (no files) ----------
 const AUD = { ctx: null, master: null, noise: null, rain: null, wind: null, creak: null, last: new Map() };
@@ -4381,7 +4405,7 @@ function sndUpdate(dt, rain, wind, night) {
 }
 function sndCreak(speed) { creakLevel = Math.max(creakLevel, clamp(speed - 0.4, 0, 1.5)); if (AUD.creak) AUD.creak.o.frequency.setTargetAtTime(110 + speed * 40, AUD.ctx.currentTime, 0.05); }
 
-;await __Y(48.4, "Tuning the sounds…");
+;await __Y(45.6, "Tuning the sounds…");
 // ===== 09b_player.js =====
 // ---------- walking: a body with gravity that climbs stairs and is stopped by walls and furniture ----------
 const PL = { p: [0, 0, 0], vy: 0, ground: true, eye: 1.55, r: 0.22, h: 1.72, step: 0.38, eyeH: 1.55 };
@@ -4503,7 +4527,7 @@ function flyMove(from, to) {
   return p;
 }
 
-;await __Y(49.5, "Opening the doors…");
+;await __Y(46.6, "Opening the doors…");
 // ===== 10_main.js =====
 // ---------- view, rendering, physics loop, input, UI ----------
 const VIEW = { vp: m4(), invVP: m4(), proj: m4(), view: m4(), lvp: m4(), aspect: 16 / 9 };
@@ -4612,7 +4636,7 @@ function render(time) {
     .v3('uSun', L.sun).v3('uSunC', L.sunC).v3('uSky', L.sky).v3('uAmb', L.amb).v3('uCam', cam.pos)
     .v3('uTop', L.top).v3('uHor', L.hor).v3('uCloud', L.cloud).v3('uFar', L.far).v3('uMid', L.mid).v3('uNear', L.near).v3('uMist', L.mist)
     .i('uDet', 6).i('uBoard', 9).i('uKolam', 10).i('uPaintTex', 11).f('uKolamR', KOLAM.x0, KOLAM.z0, KOLAM.size, KOLAM.y).v3('uWallO', BUILD.paint.wallO).v3('uWallI', BUILD.paint.wallI).v3('uRoofT', BUILD.paint.roof).f('uDetail', S.quality === 'low' ? 0.7 : 1).i('uField', 4).f('uFR', ...(VEG.FR || [0, 0, 1, 0])).f('uFN', ...(VEG.FN || [1, 1]));
-    p.v3v('uSplash', SPLASH).f('uPond', POND.x, POND.z, POND.R, POND.wy + LIFE.pondRise).f('uToon', LOOKCFG.toon * S.bands).v3('uShTint', LOOKCFG.shadowTint).f('uShTintK', LOOKCFG.shadowTintK).f('uRim', LOOKCFG.rim);
+    p.v3v('uSplash', SPLASH).f('uPond', POND.x, POND.z, POND.R, POND.wy + LIFE.pondRise).f('uToon', LOOKCFG.toon * S.bands).v3('uShTint', LOOKCFG.shadowTint).f('uShTintK', LOOKCFG.shadowTintK).f('uRim', LOOKCFG.rim).v3('uShHue', L.shHue).v3('uLitHue', L.litHue).v3('uRimC', L.rimC).f('uArc', L.arc);
     p.v3v('uLampP', lamps.p).v3v('uLampC', lamps.c); p.m('uModel', ident); return p; };
   const pm = setMainU(progMain.use());
   drawScene(pm, false);
@@ -4668,7 +4692,7 @@ function render(time) {
     .v3('uCam', cam.pos).v3('uSun', L.sun).v3('uSunC', L.sunC).f('uRes', W, H).f('uInk', S.ink == null ? LOOKCFG.ink : S.ink)
     .f('uStroke', S.stroke * S.paint * (H / 720)).f('uSharp', (PERF.scale < 0.95 ? 0.06 : 0.14) * (1 - clamp(S.paint, 0, 1))).f('uGrain', S.grain).f('uSat', S.sat * (GRADES[S.grade] || GRADES.natural).s).f('uExpo', S.expo).f('uBloomI', S.bloom * 0.16)
     .f('uTime', time).f('uWarm', S.warm).f('uMotes', L.day * (1 - L.rain * 0.6)).f('uFlash', L.flash * 0.6);
-  const G = GRADES[S.grade] || GRADES.natural; progFinal.v3('uShT', G.sh).v3('uHiT', G.hi).v3('uLift', G.lift).f('uContr', G.c).f('uBW', G.bw).f('uBars', letterBars(W, H));
+  const G = S.style === 'arcane' && S.grade === 'natural' ? L.grade : GRADES[S.grade] || GRADES.natural; progFinal.v3('uShT', G.sh).v3('uHiT', G.hi).v3('uLift', G.lift).f('uContr', G.c).f('uBW', G.bw).f('uBars', letterBars(W, H));
   quad(null, W, H); gl.activeTexture(gl.TEXTURE0);
 }
 const CUT = { all: 1e9, first: FL[2] - 0.35, ground: FL[1] - 0.45, attic: 1e9 };
@@ -5053,6 +5077,7 @@ function setHand(target) { // the grab hand never goes through walls, floors or 
 let frameN = 0, last = performance.now(), tSim = 0, acc = 0, layoutDirty = false, layoutT = 0, gustT = 0, gust = 0;
 const bedPrev = { v: null }, dogPrev = { v: null };
 function update(dt, time) {
+  adPre();
   holdUpdate(dt); boardTick(dt); gardenTick(dt); canPour(dt); tinkFollow(dt); powerTick(dt); bikeTick(dt); kolamTick(dt); clayTick(dt); musicTick(); outdoorTick(dt); storyTick(dt); banyanTick(); choreTick();
   if (cineUpdate(dt)) { /* a camera path or follow shot drives the camera */ }
   else if (cam.anim) { const A = cam.anim; A.t += dt / A.dur; const t = Math.min(1, A.t); setCam(lerpCam(A.a, A.b, (ease[A.e] || ease.smooth)(t))); if (t >= 1) { cam.anim = null; playing = false; if (A.onEnd) A.onEnd(); } }
@@ -5073,7 +5098,7 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  tpUpdate(dt); filmUiTick(); touchTick(dt);
+  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }
@@ -5140,6 +5165,7 @@ function update(dt, time) {
 }
 function frame(now) {
   if (CINE.busy) { last = now; requestAnimationFrame(frame); return; }
+  if (S.cap30 && !CINE.busy && now - last < 30) { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now; tSim += dt;
   const u0 = performance.now(); update(dt, tSim); const u1 = performance.now(); resize(); gpuPoll(); const gb = gpuBegin(); render(tSim); gpuEnd(gb); paintCapture(); filmCapture(); const u2 = performance.now(); PERF.upd = (PERF.upd || 0) * 0.9 + (u1 - u0) * 0.1; PERF.ren = (PERF.ren || 0) * 0.9 + (u2 - u1) * 0.1; perfFrame(Math.min(250, now - (frame.prev || now))); frame.prev = now;
   if (snapReq) { snapReq = false; canvas.toBlob(b => saveFile(b, `leos-room-${S.aspect.replace(':', 'x')}-${S.res}p.png`), 'image/png'); recRes = null; resize(); }
@@ -5162,7 +5188,7 @@ window.__room = { toggleWell, WELL_ROPE, qrot, insideStatic, flyMove, setHand, S
     return [r.left + ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * r.width, r.top + (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * r.height]; } };
 __READY.push(() => requestAnimationFrame(frame));
 
-;await __Y(67.1, "Setting up the cameras…");
+;await __Y(63.2, "Setting up the cameras…");
 // ===== 11_cine.js =====
 // ---------- cinematography: lens, focus, handheld, follow, camera paths, quick moves, shot list, frame-by-frame video render ----------
 const CINE = { keys: [], cur: -1, shots: [], play: null, queue: null, driving: false, aiming: false, busy: false, target: null, pick: null, focusNow: 3, chaseOff: null, chaseVel: [0, 0, 0], cancel: false };
@@ -5172,6 +5198,7 @@ const saveCine = () => store.set('cine1', { keys: CINE.keys, shots: CINE.shots }
 function setFov(deg) { S.fov = deg; cam.fov = deg * DEG; S.mm = Math.round(12 / Math.tan(deg * DEG / 2)); syncUI('mm'); saveSettings(); }
 
 // colour looks: shadow tint, highlight tint, lift, contrast, black-and-white, saturation
+const REND = { i: 0, n: 0, fps: 30 };
 const GRADES = {
   natural: { sh: [1, 1, 1], hi: [1, 1, 1], lift: [0, 0, 0], c: 1, bw: 0, s: 1 },
   golden: { sh: [1.0, 0.95, 0.88], hi: [1.08, 0.99, 0.84], lift: [0.025, 0.012, 0], c: 1.04, bw: 0, s: 1.08 },
@@ -5388,6 +5415,7 @@ async function cineRender() {
   try {
     for (let i = 0; i < N && !CINE.cancel && !err; i++) {
       tSim += dt; update(dt, tSim); render(tSim);
+      REND.i = i; REND.n = N; REND.fps = fps;
       const vf = new VideoFrame(typeof frameSource === 'function' ? frameSource() : canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       enc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));
@@ -5407,7 +5435,7 @@ $('rendStop').onclick = () => { CINE.cancel = true; };
 renderKeys();
 Object.assign(window.__room, { CINE, cineRender, cinePlay, quickMove });
 
-;await __Y(68.2, "…");
+;await __Y(64.2, "…");
 // ===== 12_works.js =====
 // ---------- things that work: lamps, the tap, curtains, books, lids, the stove and cooking ----------
 // Carry something and tap something else to use one on the other (rice → pot, pot → stove, log → stove, match → stove, plate → pot).
@@ -5681,7 +5709,7 @@ RESET_HOOKS.push(pick => {
 });
 Object.assign(window.__room, { STOVE, TAP, useOn, interact, setBookOpen, CURT, byName });
 
-;await __Y(69.3, "…");
+;await __Y(65.2, "…");
 // ===== 13_sim.js =====
 // ---------- tune the physics: gravity, friction, bounce, weight, hand, drag, cloth, time, accuracy ----------
 const SUBSTEPS = { low: 1, normal: 2, high: 4 };
@@ -5710,7 +5738,7 @@ $('pAcc').onchange = e => { S.pAcc = e.target.value; applySim(); saveSettings();
 $('pReal').onclick = () => { $('pPreset').value = 'real'; $('pPreset').onchange({ target: $('pPreset') }); };
 syncSimUI(); applySim();
 
-;await __Y(70.4, "Waking the dragonflies…");
+;await __Y(66.3, "Waking the dragonflies…");
 // ===== 14_life.js =====
 // ---------- life on the hill: birds, butterflies, jumping fish, fireflies; monsoon drips and the rising pond;
 // seasons; sounds that belong to places; the map; the drone flight; saved scenes ----------
@@ -5840,7 +5868,7 @@ function droneKeys() {
 }
 
 // ---- scenes: save the whole moment and bring it back ----
-const SC_KEYS = ['time', 'az', 'el', 'sunPow', 'rays', 'warm', 'lampPow', 'weather', 'wind', 'leaves', 'season', 'grade', 'fstop', 'focusMode', 'focus', 'shake', 'bars', 'mblur', 'expo', 'sat', 'bloom', 'stroke', 'brush', 'grain', 'mm', 'fov'];
+const SC_KEYS = ['style', 'arcK', 'time', 'az', 'el', 'sunPow', 'rays', 'warm', 'lampPow', 'weather', 'wind', 'leaves', 'season', 'grade', 'fstop', 'focusMode', 'focus', 'shake', 'bars', 'mblur', 'expo', 'sat', 'bloom', 'stroke', 'brush', 'grain', 'mm', 'fov'];
 let SCENES = store.get('scenes1') || [];
 function renderScenes() { const box = $('scList'); box.textContent = '';
   SCENES.forEach((sc, i) => { const r = document.createElement('div'); r.className = 'shotRow'; const n = document.createElement('span'); n.textContent = sc.name; r.appendChild(n);
@@ -5852,7 +5880,7 @@ $('scSave').onclick = () => { const L0 = layoutData(); delete L0.c; const sc = {
 function loadScene(sc) { pushUndo(); Object.assign(S, sc.set); syncUI(); resize(); setFov(S.fov); if (sc.layout) applyLayout(sc.layout); setCamMode('fly'); setCam(sc.cam); cam.roll = sc.cam.roll || 0; if (sc.mode === 'walk') setCamMode('walk'); saveSettings(); toast(sc.name + ' loaded'); }
 renderScenes();
 
-;await __Y(71.5, "…");
+;await __Y(67.3, "…");
 // ===== 15_perf.js =====
 // ---------- speed: auto resolution, stats (H), benchmark (B) and a GPU timer ----------
 const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -5948,7 +5976,7 @@ function tipsCard() {
 
 window.__PERF = PERF;
 
-;await __Y(72.6, "…");
+;await __Y(68.3, "…");
 // ===== 16_cinebar.js =====
 // ---------- 🎬 Cinematic: one tap for a film look, with camera moves and record right on screen ----------
 const CINEK = [['bars', '2.39'], ['grade', 'film'], ['fstop', '2.8'], ['focusMode', 'auto'], ['shake', 'off']];
@@ -5973,7 +6001,7 @@ function setCinematic(on) {
 $('bCine').onclick = () => setCinematic(!cineOn);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return; if (e.key.toLowerCase() === 'n') setCinematic(!cineOn); });
 
-;await __Y(73.7, "Filling the workshop…");
+;await __Y(69.4, "Filling the workshop…");
 // ===== 17_hold.js =====
 // ---------- holding things like real hands would (no hands drawn), crumpling paper, and the whiteboard ----------
 // A carried thing hangs from its centre on a strength-limited spring and is turned towards a steady angle each physics
@@ -6133,7 +6161,7 @@ addEventListener('keydown', e => {
   document.body.appendChild(bar); }
 window.__H = { HOLD, WB, boardStroke, boardHit, crumple, tearPaper, grabStart, holdBegin, placeGently, byName, get grab() { return grab; } };
 
-;await __Y(74.8, "…");
+;await __Y(70.4, "…");
 // ===== 18_build.js =====
 // ---------- 🔨 Build mode: place furniture, trees, plants, fences and paths; paint walls and roof; move, delete, undo ----------
 const GREEN_L = [0.13, 0.3, 0.09], GREEN_D = [0.07, 0.18, 0.05];
@@ -6314,7 +6342,7 @@ EXTRA_DRAW.push((prog, shadow) => {
   if (BUILD.sel) { /* selection highlight handled by the main loop through `selected` */ }
 });
 
-;await __Y(75.9, "Watering the garden…");
+;await __Y(71.4, "Watering the garden…");
 // ===== 19_garden.js =====
 // ---------- the kitchen garden: plant, water, watch it grow over in-game days, harvest for the kitchen ----------
 // Crops: [label, days to ripen, leaf colour, fruit colour, ingredient]
@@ -6413,7 +6441,7 @@ function canPour(dt) { if (!grab || !grab.carry) { CANW.held = 0; return; } if (
 RESET_HOOKS.push(pick => { if (pick) return; for (const s of GARDEN.slots) { s.crop = null; s.grow = 0; s.water = 0; s.dry = 0; } gardenSave(); });
 window.__B = { CANW, canFill, BUILD, CAT, spawnObj, act, buildUndo, buildRedo, setBuild, GARDEN, CROPS, harvest, stageOf, waterSlots, buildHit };
 
-;await __Y(77.0, "…");
+;await __Y(72.5, "…");
 // ===== 20_tinker.js =====
 // ---------- 🧰 Tinkering: snap parts together with real joints, chain reactions in slow motion, pulleys and a zipline ----------
 const WOOD_T = [0.6, 0.42, 0.24];
@@ -6543,7 +6571,7 @@ function tinkInteract(o) {
 }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.repeat) return; if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey && !BUILD.on) zipStart(); });
 
-;await __Y(78.1, "Oiling the bicycle…");
+;await __Y(73.5, "Oiling the bicycle…");
 // ===== 21_power.js =====
 // ---------- water power, wind power and Leo's old bicycle ----------
 // Bamboo pipes: a pipe whose open end sits in the stream, the pond, the well or under another running pipe carries water.
@@ -6653,7 +6681,7 @@ function bikeRide(dt, fx, fz, jump) {
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.repeat) return; if (e.key === 'Enter' && !e.shiftKey && !$('bBike').hidden) bikeToggle(); });
 RESET_HOOKS.push(pick => { if (pick) return; BIKE.parts = { frame: true }; try { store.set('bike1', BIKE.parts); } catch (e) { } });
 
-;await __Y(79.2, "…");
+;await __Y(74.5, "…");
 // ===== 22_inventions.js =====
 // ---------- 📓 Leo's invention notebook: sketch, collect parts, build, and see if it works (or backfires) ----------
 CAT.biscuit = ['Biscuit', 'Bits', g => g.cyl(0, 0, 0, 0.03, 0.008, 10, [0.78, 0.55, 0.28], M.PAINT), { mass: 0.02 }, false, true];
@@ -6737,7 +6765,7 @@ function noteOpen(on) { nb.hidden = !on; if (on) noteRender(); }
 $('bNote').onclick = () => noteOpen(nb.hidden);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return; if (e.key.toLowerCase() === 'j') noteOpen(nb.hidden); });
 
-;await __Y(80.3, "Laying out the paints…");
+;await __Y(75.6, "Laying out the paints…");
 // ===== 23_making.js =====
 // ---------- 🎨 Making: kolam in the courtyard, clay that dries, a painting easel, pebble art, paper boats and planes, a music corner ----------
 // ---- kolam: draw on the courtyard stones with rice-flour colours; symmetry makes neat patterns; rain washes it away ----
@@ -6824,7 +6852,7 @@ function makeTools(mk) {
 }
 TABS.splice(TABS.indexOf('Paint'), 0, 'Making', 'Music');
 
-;await __Y(81.4, "…");
+;await __Y(76.6, "…");
 // ===== 24_science.js =====
 // ---------- 🧪 experiments, a weather station, and outdoor making: treehouse, blanket fort, stream dam, campfire ----------
 // ---- water you can float things in (the tub) — light things float, dense ones sink ----
@@ -6901,7 +6929,7 @@ function heatTest() { const t0 = performance.now(); sciPanel('Which pot heats fa
 function scienceTools(mk) { mk('🛁 Float or sink?', floatTest); mk('🌡 Which pot heats fastest?', heatTest); mk('🌈 Rainbow: place a Glass of water in the sun', () => toast('Pick "Glass of water" and set it in a sunny spot', 1800)); mk('📊 Weather charts', weatherPanel); }
 TABS.splice(TABS.indexOf('Paint'), 0, 'Science');
 
-;await __Y(82.5, "…");
+;await __Y(77.6, "…");
 // ===== 25_film.js =====
 // ---------- 🎞 filmmaker tools: storyboard and timeline, your audio and subtitles in renders, export presets, photo album, invention reels ----------
 // ---- photo album: every still (and every painting) is kept, with a caption; export a collage ----
@@ -7005,7 +7033,7 @@ const REEL = { on: false, start() { if (!this.on || recorder) return; this.prev 
   mk('🗂 Storyboard', storyOpen); mk('📸 Album', albumOpen); } }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.repeat) return; const k = e.key.toLowerCase(); if (k === 'u') storyOpen(); if (k === 'y') albumOpen(); });
 
-;await __Y(83.6, "Dusting the old mill…");
+;await __Y(78.7, "Dusting the old mill…");
 // ===== 26_world.js =====
 // ---------- the bible world: walk-in watermill workshop and its cabin, the banyan's swinging roots and shady bench, an episode pond switch, lighting looks, chore notes ----------
 const WORLDCFG = { pond: false };
@@ -7088,7 +7116,7 @@ choreRender(); if (isTouch) { choreEl.classList.add('min'); choreEl.style.maxHei
 { const bar = $('cineBar'); if (bar) { const sel = document.createElement('select'); sel.innerHTML = '<option value="">Look…</option>' + Object.keys(LOOKS).map(n => `<option>${n}</option>`).join(''); sel.onchange = () => { if (sel.value) applyLook(sel.value); sel.value = ''; }; bar.insertBefore(sel, bar.firstChild); } }
 window.__W = { choreEl, invent, NOTE, INV, kolamLine, KOLAM, KC, paintNow, EASEL, storyOpen, STORY, albumOpen, ALBUM, BIKE, bikeToggle, BIKE_PARTS, tinkRun, tinkReset, makeJoint, JOINTS, TINK, WORLDCFG, applyLook, CH, noteOpen, POWER, DAMS, floatTest, MILL, BANYAN, TRAVEL, storyPlay, REEL, zipStart, ZIP, SWG, TH, nearRoot };
 
-;await __Y(84.7, "Waking Leo up…");
+;await __Y(79.7, "Waking Leo up…");
 // ===== 27_leo.js =====
 // ---------- Leo: procedural boy + third-person views ----------
 // Bible: 12, dark fluffy curly hair, freckles, cheek bandage, goggles on head, maroon jacket, cream tee, purple cargo shorts.
@@ -7166,7 +7194,7 @@ function leoPose() {
 }
 const LM = new Float32Array(16);
 function drawLeo(prog, shadow) {
-  if (!TP.on && !(camMode === 'fly' && (TP.mode > 0 || TC.dir) && TP.seen)) return; if (shadow && S.quality === 'low') return;
+  if (!TP.on && !(AD.on && camMode === 'walk') && !(camMode === 'fly' && (TP.mode > 0 || TC.dir) && TP.seen)) return; if (shadow && S.quality === 'low') return;
   const P = leoPose(), root = lmat(P.base, -P.yaw, 0, 0), hipM = lmul(root, lmat([0, P.hip, 0], 0, P.swing ? -P.swing : 0, 0)), torsoM = lmul(hipM, lmat([0, 0, 0], 0, -P.lean, 0));
   drawMesh(prog, LEO.torso, torsoM);
   drawMesh(prog, LEO.head, lmul(torsoM, lmat([0, 0.5, 0], P.headY, P.headX + P.lean * 0.5, 0)));
@@ -7185,7 +7213,7 @@ EXTRA_DRAW.push(drawLeo);
 const TP_MODES = [null, { back: 2.2, side: 0.42, up: 0.18, h: 1.3 }, { back: 3.6, side: 0, up: 0.7, h: 1.15 }];
 const TP_RES = new CANNON.RaycastResult();
 function tpUpdate(dt) {
-  TP.on = TP.mode > 0 && camMode === 'walk' && !cam.anim && !CINE.driving;
+  TP.on = TP.mode > 0 && camMode === 'walk' && !cam.anim && !CINE.driving && !AD.on;
   if (camMode === 'walk') { if (!TP.seen) TP.bodyYaw = cam.yaw; TP.seen = true; const lp = TP.last || PL.p.slice(), d = Math.hypot(PL.p[0] - lp[0], PL.p[2] - lp[2]), v = dt > 0 ? d / dt : 0;
     TP.spd += (Math.min(v, 7) - TP.spd) * Math.min(1, dt * 10); TP.ph += Math.min(d, 0.5) * 5.2; TP.air = PL.ground ? 0 : TP.air + dt;
     if (d > 0.002 && !(grab && grab.carry)) { let want = Math.atan2(PL.p[0] - lp[0], -(PL.p[2] - lp[2])), dd = want - TP.bodyYaw; while (dd > PI) dd -= TAU; while (dd < -PI) dd += TAU; TP.bodyYaw += dd * Math.min(1, dt * 10); }
@@ -7214,7 +7242,7 @@ addEventListener('keydown', e => { if (e.key === 'Tab' && !(e.target.tagName ===
   b.innerHTML = '<span class="tx">👁 3rd person view</span><span class="ic" aria-hidden="true">👁</span>'; b.onclick = () => tpCycle(); bar.insertBefore(b, $('bCine')); b.classList.toggle('on', TP.mode > 0); } }
 window.__TP = { TP, tpCycle, leoPose, LEO };
 
-;await __Y(85.8, "Final touches…");
+;await __Y(80.8, "Final touches…");
 // ===== 28_ui.js =====
 // ---------- one ☰ Menu button holds every toggle; everything hides while filming ----------
 { const bar = $('bar'), brand = bar.querySelector('.brand');
@@ -7247,7 +7275,7 @@ function filmUiTick() { const on = !!(recorder || CINE.busy || CINE.play || CINE
   if (on !== FILMUI.on) { FILMUI.on = on; document.body.classList.toggle('filming', on); if (on) toast('Esc stops', 1200); } }
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !FILMUI.on) return; try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (er) { } cineStop(); if (typeof STORY !== 'undefined') STORY.run = null; });
 
-;await __Y(86.9, "…");
+;await __Y(81.8, "…");
 // ===== 29_touch.js =====
 // ---------- Touch controls: 🎮 Play (PUBG-style) and 🎬 Director, plus gyro look ----------
 // Everything here is HTML on top of the canvas, so recordings and renders (canvas only) never contain it.
@@ -7296,6 +7324,7 @@ body.tc #carryBar { left: max(12px, env(safe-area-inset-left,0px)) !important; r
 body.tc #carryBar button { padding: 7px 11px; font-size: 13px; min-height: 0; border-radius: 18px; }
 body.tc #carryBar button[data-k="Place"] { display: none; } body.tc #carryBar:not(.paper) button[data-k="Crumple"], body.tc #carryBar:not(.paper) button[data-k="Tear"] { display: none; }
 body.filming #tc { visibility: visible !important; } body.filming #tc > *:not(#tcStop) { visibility: hidden !important; } body.filming #tcStop { visibility: visible !important; }
+@media (max-height: 520px) { #tcTop { flex-direction: row; } }
 @media (orientation: portrait) { #tcL { width: 56vw; height: 46vh; } #tcCtx { bottom: calc(250px + env(safe-area-inset-bottom,0px)); right: 16px; } }`;
   document.head.appendChild(st);
   const tc = document.createElement('div'); tc.id = 'tc'; tc.innerHTML = `
@@ -7442,6 +7471,242 @@ if (TC.on) { const drop = $('menuDrop'); if (drop) {
   mk('bGyroM', '<span class="tx">📱 Gyro look</span><span class="ic">📱</span>', () => setTimeout(() => sheetOpen('gyro'), 150));
   mk('bDirM', '<span class="tx">🎬 Director mode</span><span class="ic">🎬</span>', () => dirSet(!TC.dir)); } dirSync(); }
 window.__TC = { TC, GYRO, dirSet, ctxFind, sheetOpen, gyroSet };
+
+;await __Y(82.8, "…");
+// ===== 30_style.js =====
+// ---------- Look styles (Natural / Painted / Arcane) + compatibility for any laptop ----------
+const STYLES = {
+  natural: { paint: 0, stroke: 1, ink: 0.5, bands: 1, bloom: 0.8, sat: 1.06 },
+  painted: { paint: { low: 0.3, med: 0.5, high: 0.55 }, stroke: 1, ink: 0.55, bands: 1, bloom: 0.85, sat: 1.06 },
+  arcane: { paint: { low: 0.16, med: 0.3, high: 0.4 }, stroke: 0, ink: 0.62, bands: 1.25, bloom: 1.15, sat: 1.1 } };
+const STYLE_NAME = { natural: '☀ Natural', painted: '🖌 Painted', arcane: '✨ Arcane' };
+function setStyle(n, quiet) { const P = STYLES[n] || STYLES.arcane; S.style = n;
+  for (const k in P) { const v = typeof P[k] === 'object' ? P[k][S.quality] ?? P[k].med : P[k]; S[k] = v; const el = $(k); if (el) { el.value = v; el.dispatchEvent(new Event('input')); } }
+  if (n === 'arcane' && S.grade !== 'natural') { S.grade = 'natural'; setSel('grade', 'natural'); }
+  saveSettings(); syncStyleUi(); if (!quiet) toast(STYLE_NAME[n] + ' look', 1100); }
+function syncStyleUi() { const b = $('bStyle'); if (b) b.querySelector('.tx').textContent = '🎨 Look: ' + STYLE_NAME[S.style || 'natural'].slice(2); const r = $('arcK'); if (r) { r.value = S.arcK ?? 0.8; r.closest('.arcRow').hidden = S.style !== 'arcane'; } }
+// first run of this version: everyone gets the Arcane look (they can switch back in the menu)
+if (!S.v14) { S.v14 = true; S.arcK = 0.8; setStyle('arcane', true); }
+// when the quality tier changes, re-fit the painted filter cost to it
+{ const sq = setQuality; setQuality = (q, quiet) => { sq(q, quiet); if (S.style && S.style !== 'natural') setStyle(S.style, true); }; }
+$('quality').addEventListener('change', () => setTimeout(() => { if (S.style && S.style !== 'natural') setStyle(S.style, true); }, 0));
+{ const drop = $('menuDrop'); if (drop) {
+  const b = document.createElement('button'); b.id = 'bStyle'; b.type = 'button'; b.innerHTML = '<span class="tx">🎨 Look</span><span class="ic">🎨</span>';
+  b.onclick = () => setStyle({ arcane: 'painted', painted: 'natural', natural: 'arcane' }[S.style || 'natural']); drop.insertBefore(b, drop.firstChild);
+  const row = document.createElement('label'); row.className = 'arcRow'; row.style.cssText = 'grid-column:1/-1;display:flex;align-items:center;gap:8px;color:#fff;font:600 13px system-ui;padding:2px 4px';
+  row.innerHTML = 'Arcane strength <input id="arcK" type="range" min="0" max="1" step="0.05" style="flex:1;accent-color:#f0a840">'; drop.insertBefore(row, b.nextSibling);
+  $('arcK').oninput = e => { S.arcK = +e.target.value; saveSettings(); }; syncStyleUi(); } }
+// ---- safety: a graphics driver reset brings the world back instead of a black screen ----
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { saveSettings(); } catch (er) { } toast('Graphics were reset by the system — reloading…', 3000); setTimeout(() => location.reload(), 1500); });
+// ---- auto quality tier: measured on this device after you step in (first time only, or after a big change) ----
+const TIER = { t: 0, ft: [], done: !!store.get('tier14') };
+function tierTick(dt) { if (TIER.done || !$('load').classList.contains('gone') || CINE.busy || PERF.bench) return; TIER.t += dt; if (TIER.t < 2) return; TIER.ft.push(dt * 1000);
+  if (TIER.ft.length < 150) return; TIER.done = true; const a = TIER.ft.slice().sort((x, y) => x - y), med = a[a.length >> 1]; let q = S.quality;
+  if (med > 40 && q !== 'low') q = 'low'; else if (med > 26 && q === 'high') q = 'med'; else if (med < 9 && q === 'med' && !isTouch) q = 'high';
+  try { store.set('tier14', { med: Math.round(med), q }); } catch (e) { }
+  if (q !== S.quality) { setQuality(q, true); toast(`Set ${QNAME[q][0]} ${QNAME[q][1]} quality for this device (${Math.round(1000 / med)} fps measured) — change any time in Menu`, 3600); } }
+// ---- optional 30 fps cap (battery, heat, fans) ----
+{ const drop = $('menuDrop'); if (drop) { const b = document.createElement('button'); b.id = 'bCap'; b.type = 'button';
+  const sync = () => { b.innerHTML = `<span class="tx">🔋 ${S.cap30 ? '30 fps cap: on' : '30 fps cap: off'}</span><span class="ic">🔋</span>`; b.classList.toggle('on', !!S.cap30); };
+  b.onclick = () => { S.cap30 = !S.cap30; saveSettings(); sync(); toast(S.cap30 ? 'Capped at 30 fps — cooler and quieter' : 'Full frame rate', 1400); }; sync(); drop.appendChild(b); } }
+window.__STY = { setStyle, TIER, arcLight };
+
+;await __Y(83.9, "…");
+// ===== 31_director.js =====
+// ---------- Auto director: the camera cuts between shots of Leo by itself (I key, Menu, ?director=1) ----------
+// While it runs you still walk with WASD / the stick; the director only moves the camera you see.
+const AD = { on: false, shot: null, t: 0, dur: 6, ctrl: null, pos: null, look: null, lastTravel: null, lastIn: null, forced: null, n: 0, orbit: 0 };
+const AD_SHOTS = { 1: 'drone', 2: 'track', 3: 'low', 4: 'wide', 5: 'ots', 6: 'face' };
+const AD_NAME = { drone: '🚁 Drone', track: '🎥 Tracking', low: '⬆ Low hero', wide: '🪟 Wide', ots: '👤 Over the shoulder', face: '🙂 Close-up', establish: '🏞 Establishing' };
+const AD_RES = new CANNON.RaycastResult();
+function adIndoor() { return Math.max(Math.abs(PL.p[0]), Math.abs(PL.p[2])) < 9.3 || ceilingAt([PL.p[0], PL.p[1] + 0.2, PL.p[2]]) < PL.p[1] + 4; }
+function adClamp(from, to) { // pull the camera toward Leo if a wall, roof or the ground is in the way
+  const d = vsub(to, from); let L = vlen(d); if (L < 0.01) return to; const dir = vsc(d, 1 / L); AD_RES.reset();
+  world.raycastClosest(new Vec3(...from), new Vec3(...vadd(from, vsc(dir, L + 0.2))), { skipBackfaces: false, collisionFilterMask: G.STATIC | G.FURN | G.DOOR }, AD_RES);
+  if (AD_RES.hasHit) L = Math.max(0.4, AD_RES.distance - 0.2); let p = vadd(from, vsc(dir, L));
+  const g = TH(p[0], p[2]) + 0.25; if (p[1] < g) p[1] = g; const top = ceilingAt([from[0], from[1] - 1, from[2]]) - 0.15; if (p[1] > top) p[1] = top; return p; }
+function adPick() {
+  const inside = adIndoor(), f = TRAVEL.fn, pool = inside ? ['ots', 'track', 'low', 'wide', 'face'] : ['drone', 'track', 'low', 'ots', 'establish', 'wide'];
+  if (f === bikeRide || f === zipUpdate) return AD.shot === 'track' ? 'drone' : 'track';
+  if (f === rootSwing) return AD.shot === 'low' ? 'wide' : 'low'; if (f === benchRest) return AD.shot === 'wide' ? 'face' : 'wide';
+  let s; do s = pool[Math.floor(Math.random() * pool.length)]; while (s === AD.shot && pool.length > 1); return s; }
+function adCut(shot) { AD.shot = shot || adPick(); AD.t = 0; AD.dur = 4.5 + Math.random() * 3.5; AD.pos = null; AD.n++; AD.orbit = Math.random() * TAU; AD.side = Math.random() < 0.5 ? -1 : 1;
+  if (AD.shot === 'establish') { const keys = OUTS.filter(k => SHOTS[k]); let best = null, bd = 1e9; for (const k of keys) { const v = SHOTS[k].v(); const d = Math.hypot(v.pos[0] - PL.p[0], v.pos[2] - PL.p[2]); if (d > 6 && d < bd) { bd = d; best = v; } } AD.est = best; if (!best) AD.shot = 'drone'; }
+  if (AD.shot === 'wide') { let best = null, bl = 0; const c = vadd(PL.p, [0, 1.2, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, to = vadd(c, [Math.sin(a) * 9, 0.9, -Math.cos(a) * 9]); const p = adClamp(c, to), l = vlen(vsub(p, c)); if (l > bl) { bl = l; best = p; } } AD.wideP = best ? vadd(c, vsc(vsub(best, c), 0.88)) : null; }
+  if (!AD.quiet) toast(AD_NAME[AD.shot] || AD.shot, 700); }
+function adPre() { if (!AD.on || !AD.ctrl) return; cam.yaw = AD.ctrl.yaw; cam.pitch = AD.ctrl.pitch; cam.fov = AD.ctrl.fov; } // controls keep using your own look direction
+function adPost(dt) {
+  if (!AD.on || camMode !== 'walk' || CINE.busy && !AD.render || cam.anim) return;
+  AD.ctrl = { yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov };
+  const inside = adIndoor(); AD.t += dt;
+  const busyHands = TC.pourHold || HOLD.touchTilt || keys.has('r');           // don't cut in the middle of a pour
+  if (!AD.forced && ((AD.t > AD.dur && !busyHands) || TRAVEL.fn !== AD.lastTravel || inside !== AD.lastIn)) adCut();
+  AD.lastTravel = TRAVEL.fn; AD.lastIn = inside;
+  const by = TP.bodyYaw, fw = [Math.sin(by), 0, -Math.cos(by)], rt = [Math.cos(by), 0, Math.sin(by)], hang = TRAVEL.fn === zipUpdate || TRAVEL.fn === rootSwing;
+  const base = hang ? vadd(TP.eye, [0, -1.5, 0]) : PL.p, head = vadd(base, [0, PL.h < 1.5 ? 0.9 : 1.32, 0]), chest = vadd(base, [0, 1.0, 0]);
+  let want, look = head, fov = 55, k = 4;
+  switch (AD.shot) {
+    case 'drone': AD.orbit += dt * 0.12; want = vadd(chest, [Math.sin(AD.orbit) * 9, 7.5, -Math.cos(AD.orbit) * 9]); fov = 50; k = 2; break;
+    case 'track': want = vadd(vadd(chest, vsc(rt, 3.0 * AD.side)), vsc(fw, 0.6)); want[1] = head[1] + 0.05; fov = 45; k = 5; break;
+    case 'low': want = vadd(vadd(base, vsc(fw, 2.4)), vsc(rt, 0.6 * AD.side)); want[1] = base[1] + 0.35; look = vadd(head, [0, 0.3, 0]); fov = 62; k = 4; break;
+    case 'wide': want = AD.wideP || vadd(chest, vsc(fw, -4)); fov = 66; k = 1.5; break;
+    case 'ots': want = vadd(vadd(head, vsc(fw, -2.0)), vadd(vsc(rt, 0.45), [0, 0.25, 0])); look = vadd(head, vsc(fw, 6)); fov = 58; k = 6; break;
+    case 'face': want = vadd(head, vadd(vsc(fw, 1.15), vsc(rt, 0.25 * AD.side))); want[1] -= 0.05; fov = 40; k = 5; break;
+    case 'establish': if (AD.est) { const d = vsc(vnorm(vsub(chest, AD.est.pos)), AD.t * 0.25); want = vadd(AD.est.pos, d); look = chest; fov = 60; k = 99; } break;
+  }
+  if (!want) want = vadd(head, vsc(fw, -2.5));
+  if (AD.shot !== 'establish') want = adClamp(chest, want);
+  AD.pos = !AD.pos ? want : vadd(AD.pos, vsc(vsub(want, AD.pos), Math.min(1, dt * k)));
+  AD.look = !AD.look || AD.t < 0.05 ? look : vadd(AD.look, vsc(vsub(look, AD.look), Math.min(1, dt * 6)));
+  const d = vnorm(vsub(AD.look, AD.pos)); cam.pos = AD.pos.slice(); cam.yaw = Math.atan2(d[0], -d[2]); cam.pitch = Math.asin(clamp(d[1], -1, 1)); cam.fov = fov * DEG;
+}
+function adSet(on, shot) { if (on && camMode !== 'walk') setCamMode('walk'); AD.on = on; AD.forced = shot || null; AD.ctrl = on ? { yaw: cam.yaw, pitch: cam.pitch, fov: cam.fov } : AD.ctrl;
+  if (on) { TP.seen = true; adCut(shot); } else if (AD.ctrl) { cam.yaw = AD.ctrl.yaw; cam.pitch = AD.ctrl.pitch; cam.fov = AD.ctrl.fov; }
+  const b = $('bAD'); if (b) b.classList.toggle('on', on); toast(on ? '🎬 Auto director on · 1–6 pick a shot · I to stop' : 'Auto director off', 1600); }
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
+  if (k === 'i' && !e.repeat) adSet(!AD.on);
+  else if (AD.on && AD_SHOTS[k]) { e.stopImmediatePropagation(); AD.forced = AD_SHOTS[k]; adCut(AD_SHOTS[k]); }
+  else if (AD.on && k === '0') { AD.forced = null; adCut(); toast('Auto cuts', 800); } }, true);
+{ const drop = $('menuDrop'); if (drop) { const b = document.createElement('button'); b.id = 'bAD'; b.type = 'button'; b.innerHTML = '<span class="tx">🎬 Auto director (I)</span><span class="ic">🎬</span>'; b.onclick = () => adSet(!AD.on); drop.appendChild(b); } }
+// ---------- link options: ?director=1&hud=0&time=17.5&cam=2&style=arcane&dayspeed=2&weather=rain&season=winter&autostart=1 ----------
+const QP = new URLSearchParams(location.search), DAY = { speed: +QP.get('dayspeed') || 0, acc: 0 };
+{ const st = document.createElement('style'); st.textContent = 'body.nohud #app > *:not(#stage):not(#load) { visibility: hidden !important; } body.nohud #tc, body.nohud #chores, body.nohud #carryBar { display: none !important; }'; document.head.appendChild(st); }
+function setTime(t) { S.time = ((t % 24) + 24) % 24; const T = $('time'); if (T) { T.value = S.time; T.dispatchEvent(new Event('input')); } }
+function dayTick(dt) { if (!DAY.speed || CINE.busy && !AD.render) return; DAY.acc += dt; S.time = (S.time + dt * DAY.speed / 60) % 24; if (DAY.acc > 0.4) { DAY.acc = 0; setTime(S.time); } }
+__READY.push(() => {
+  if (QP.has('style') && STYLES[QP.get('style')]) setStyle(QP.get('style'), true);
+  if (QP.has('time')) setTime(+QP.get('time')); if (QP.has('weather')) setSel('weather', QP.get('weather')); if (QP.has('season')) setSel('season', QP.get('season'));
+  if (QP.get('hud') === '0') document.body.classList.add('nohud');
+  const go = () => { if (QP.get('director') === '1' || QP.has('cam')) setTimeout(() => adSet(true, AD_SHOTS[QP.get('cam')] || null), 400); };
+  if (QP.get('autostart') === '1') setTimeout(() => { $('enter').click(); go(); }, 60); else $('enter').addEventListener('click', go, { once: true });
+});
+window.__AD = { AD, adSet, adCut, setTime, DAY };
+
+;await __Y(84.9, "…");
+// ===== 32_episodes.js =====
+// ---------- Episodes: one-click setups for each video, plus title and end cards in renders ----------
+const EPISODES = [
+  { name: 'Monsoon morning', time: 7.2, weather: 'rain', season: 'monsoon', place: 'courtyard', shot: 'wide' },
+  { name: 'Garden chores', time: 9.4, weather: 'clear', season: 'monsoon', place: 'o_garden', shot: 'track' },
+  { name: 'Fixing the bike', time: 15.4, weather: 'haze', season: 'monsoon', place: 'o_shed', shot: 'low' },
+  { name: 'Golden evening at the banyan', time: 17.3, weather: 'clear', season: 'harvest', place: 'o_banyan', shot: 'drone' },
+  { name: 'Misty winter dawn', time: 6.5, weather: 'fog', season: 'winter', place: 'o_yard', shot: 'establish' },
+  { name: 'Night lamps', time: 20.2, weather: 'clear', season: 'monsoon', place: 'courtyard', shot: 'face' }];
+const EP = { cur: null };
+if (S.cardTitle == null) { S.cardTitle = "Leo's House"; S.cardChannel = ''; S.cardOn = true; S.endOn = true; }
+function epPlay(e) { EP.cur = e; S.cardTitle = e.name; setTime(e.time); setSel('weather', e.weather); setSel('season', e.season); if (S.style !== 'arcane') setStyle('arcane', true);
+  const sh = SHOTS[e.place]; if (sh) { const v = sh.v(); setCamMode('walk'); const p = v.pos, d = [Math.sin(v.yaw), 0, -Math.cos(v.yaw)], q = sh.walk ? p : vadd(p, vsc(d, 3));
+    walkTo([q[0], (sh.walk ? p[1] - 1.55 : TH(q[0], q[2])) + 1.7, q[2]]); cam.yaw = v.yaw; cam.pitch = 0; TP.bodyYaw = v.yaw; }
+  saveSettings(); epClose(); setTimeout(() => adSet(true, null), 300); setTimeout(() => { if (AD.on && e.shot) adCut(e.shot); }, 700); toast('🎞 ' + e.name, 1500); }
+function epClose() { const p = $('epPanel'); if (p) p.hidden = true; }
+function epOpen() { let p = $('epPanel'); if (!p) { p = document.createElement('div'); p.id = 'epPanel'; document.body.appendChild(p);
+    const st = document.createElement('style'); st.textContent = `#epPanel { position: fixed; z-index: 20; left: 50%; top: 50%; transform: translate(-50%,-50%); width: min(440px, calc(100vw - 24px)); max-height: calc(100vh - 40px); overflow: auto; background: rgba(28,22,18,.96); color: #fff; border-radius: 16px; padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.5); font: 14px system-ui, sans-serif; }
+#epPanel h3 { margin: 0 0 10px; font-size: 17px; } #epPanel .ep { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); margin-bottom: 6px; }
+#epPanel .ep small { opacity: .7; display: block; } #epPanel button { border: 1px solid rgba(255,255,255,.3); background: rgba(240,168,64,.85); color: #1b120b; font-weight: 700; border-radius: 9px; padding: 7px 12px; cursor: pointer; }
+#epPanel .ghost { background: transparent; color: #fff; } #epPanel label { display: flex; align-items: center; gap: 8px; margin: 6px 0; } #epPanel input[type=text] { flex: 1; min-width: 0; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.3); color: #fff; }
+#epPanel .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }`; document.head.appendChild(st); }
+  p.innerHTML = '<h3>🎞 Episodes</h3><div id="epList"></div><h3 style="margin-top:14px">Title and end cards (in renders)</h3>' +
+    '<label>Title <input id="epTitle" type="text" maxlength="60"></label><label>Channel <input id="epChan" type="text" maxlength="40" placeholder="your channel name"></label>' +
+    '<label><input id="epCardOn" type="checkbox"> Title card for the first 2.5 s</label><label><input id="epEndOn" type="checkbox"> End card for the last 3 s</label>' +
+    '<p style="opacity:.7;margin:6px 0 0">Render from 🎬 Cinematic → Render. Episodes start the auto director; press I to stop it.</p><div class="row"><button class="ghost" type="button" id="epX">Close</button></div>';
+  const list = $('epList'); for (const e of EPISODES) { const r = document.createElement('div'); r.className = 'ep'; const t = document.createElement('div'); t.textContent = e.name;
+    const sm = document.createElement('small'); sm.textContent = `${Math.floor(e.time)}:${String(Math.round(e.time % 1 * 60)).padStart(2, '0')} · ${e.weather} · ${e.season}`; t.appendChild(sm);
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '▶ Play'; b.onclick = () => epPlay(e); r.append(t, b); list.appendChild(r); }
+  $('epTitle').value = S.cardTitle || ''; $('epChan').value = S.cardChannel || ''; $('epCardOn').checked = !!S.cardOn; $('epEndOn').checked = !!S.endOn;
+  $('epTitle').oninput = e => { S.cardTitle = e.target.value; saveSettings(); }; $('epChan').oninput = e => { S.cardChannel = e.target.value; saveSettings(); };
+  $('epCardOn').onchange = e => { S.cardOn = e.target.checked; saveSettings(); }; $('epEndOn').onchange = e => { S.endOn = e.target.checked; saveSettings(); };
+  $('epX').onclick = epClose; p.hidden = false; }
+{ const drop = $('menuDrop'); if (drop) { const b = document.createElement('button'); b.id = 'bEp'; b.type = 'button'; b.innerHTML = '<span class="tx">🎞 Episodes</span><span class="ic">🎞</span>'; b.onclick = () => setTimeout(epOpen, 130); drop.appendChild(b); } }
+// title / end cards drawn over rendered frames (not over the live screen)
+const cardCv = document.createElement('canvas'), cardCtx = cardCv.getContext('2d');
+{ const fs0 = frameSource; frameSource = () => { const src = fs0(); if (!CINE.busy || !REND.n) return src; const tS = REND.i / REND.fps, endS = (REND.n - REND.i) / REND.fps;
+    const titleA = S.cardOn && S.cardTitle ? (tS < 2.5 ? Math.min(1, (2.5 - tS) / 0.6, tS / 0.25 + 0.4) : 0) : 0, endA = S.endOn ? (endS < 3 ? Math.min(1, (3 - endS) / 0.5) : 0) : 0;
+    if (!titleA && !endA) return src; const W = canvas.width, H = canvas.height; if (cardCv.width !== W || cardCv.height !== H) { cardCv.width = W; cardCv.height = H; }
+    const c = cardCtx; c.drawImage(src, 0, 0); c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (titleA) { c.globalAlpha = titleA * 0.55; const g = c.createLinearGradient(0, H * 0.45, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,6,4,.95)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      c.globalAlpha = titleA; c.fillStyle = '#fff4e2'; c.font = `700 ${Math.round(H * 0.085)}px Georgia, serif`; c.fillText(S.cardTitle, W / 2, H * 0.72);
+      c.fillStyle = '#f0b860'; c.font = `600 ${Math.round(H * 0.032)}px system-ui, sans-serif`; c.fillText(S.cardChannel ? 'Leo & Teo · ' + S.cardChannel : 'Leo & Teo', W / 2, H * 0.81); }
+    if (endA) { c.globalAlpha = endA * 0.8; c.fillStyle = 'rgba(12,8,6,1)'; c.fillRect(0, 0, W, H); c.globalAlpha = endA; c.fillStyle = '#fff4e2'; c.font = `700 ${Math.round(H * 0.07)}px Georgia, serif`; c.fillText('Thanks for watching', W / 2, H * 0.42);
+      c.fillStyle = '#f0b860'; c.font = `600 ${Math.round(H * 0.04)}px system-ui, sans-serif`; c.fillText(S.cardChannel ? 'Subscribe to ' + S.cardChannel + ' for more Leo & Teo' : 'Subscribe for more Leo & Teo', W / 2, H * 0.56); }
+    c.globalAlpha = 1; return cardCv; }; }
+window.__EP = { EPISODES, epPlay, epOpen };
+
+;await __Y(85.9, "…");
+// ===== 33_ambient.js =====
+// ---------- Soundscape that follows the time of day: birds, cicadas, crickets, frogs, temple bell, mill wheel ----------
+const AMB = { started: false, cic: null, mill: null, nextBird: 2, nextCrk: 1, nextFrog: 6, lastHour: null, bellT: 40 };
+function ambStart() { const ctx = AUD.ctx; if (!ctx || AMB.started) return; AMB.started = true;
+  const mkLoop = (f0, q, type = 'bandpass') => { const s = ctx.createBufferSource(); s.buffer = AUD.noise; s.loop = true; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = f0; f.Q.value = q; const g = ctx.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(AUD.master); s.start(); return { g, f }; };
+  AMB.cic = mkLoop(4600, 6); const lfo = ctx.createOscillator(); lfo.frequency.value = 38; const lg = ctx.createGain(); lg.gain.value = 0.5; const am = ctx.createGain(); am.gain.value = 0.5;
+  AMB.cic.g.disconnect(); AMB.cic.g.connect(am); am.connect(AUD.master); lfo.connect(lg); lg.connect(am.gain); lfo.start();
+  AMB.mill = mkLoop(90, 0.7, 'lowpass'); }
+function chirp(f0, f1, dur, vol, when = 0) { const ctx = AUD.ctx, t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t + dur + 0.02); }
+function bell(vol) { const ctx = AUD.ctx, t = ctx.currentTime; for (const [f, v, d] of [[523, 1, 5], [1046, 0.4, 3.5], [1568, 0.25, 2.5], [784, 0.3, 4]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t + d + 0.05); } }
+function ambTick(dt) {
+  if (!AUD.ctx || !S.sound) return; if (!AMB.started) ambStart(); const ctx = AUD.ctx, now = ctx.currentTime, h = +S.time || 12, rain = +L.rain || 0;
+  const inside = Math.max(Math.abs(PL.p[0]), Math.abs(PL.p[2])) < 9 && (ceilingAt([PL.p[0], PL.p[1] + 0.2, PL.p[2]]) < PL.p[1] + 4) ? 0.45 : 1;
+  const morning = smooth(5.2, 6.2, h) * (1 - smooth(9.5, 11, h)), midday = smooth(10.5, 12, h) * (1 - smooth(16, 17.5, h)), evening = smooth(17.8, 19, h) + (1 - smooth(4.5, 5.6, h)), dayBirds = smooth(5.5, 7, h) * (1 - smooth(18, 19, h));
+  const dry = 1 - Math.min(1, rain), k = inside * (S.slowmo < 1 ? 0.6 : 1);
+  AMB.cic.g.gain.setTargetAtTime(0.018 * midday * dry * k * (S.season === 'winter' ? 0.2 : 1), now, 0.8);
+  if (AMB.millO === undefined) AMB.millO = objs.find(o => o.d && o.d.built === 'millhouse') || null;
+  const mp = AMB.millO && AMB.millO.body.position, md0 = mp ? Math.hypot(PL.p[0] - mp.x, PL.p[2] - mp.z) : 999, md = Number.isFinite(md0) ? md0 : 999; AMB.mill.g.gain.setTargetAtTime(0.08 * clamp(1 - md / 35, 0, 1), now, 0.5);
+  if (md < 30 && Math.random() < dt * 0.25) sndCreak(0.9 * clamp(1 - md / 30, 0, 1) + 0.4);
+  // birds: busy at dawn, a few through the day
+  if ((AMB.nextBird -= dt) < 0) { const busy = morning * 1 + dayBirds * 0.35; AMB.nextBird = 0.8 + Math.random() * (busy > 0.5 ? 2 : 6);
+    if (Math.random() < busy * dry) { const v = 0.02 * k * (0.5 + Math.random()), f = 2300 + Math.random() * 2200, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) chirp(f * (1 + (Math.random() - 0.5) * 0.2), f * (0.75 + Math.random() * 0.6), 0.07 + Math.random() * 0.08, v, i * (0.1 + Math.random() * 0.08)); } }
+  // crickets after dusk
+  if ((AMB.nextCrk -= dt) < 0) { AMB.nextCrk = 0.35 + Math.random() * 0.9; if (Math.random() < evening * (rain > 0.5 ? 0.3 : 1)) for (let i = 0; i < 3; i++) chirp(4300, 4250, 0.035, 0.012 * k, i * 0.07); }
+  // frogs in the monsoon
+  if ((AMB.nextFrog -= dt) < 0) { AMB.nextFrog = 2 + Math.random() * 5; if (S.season === 'monsoon' && (rain > 0.3 || evening > 0.5) && Math.random() < 0.6) { chirp(220, 140, 0.18, 0.03 * k); chirp(240, 150, 0.14, 0.025 * k, 0.22); } }
+  // a far temple bell at 6, 12 and 18, and now and then
+  const hr = Math.floor(h); if (AMB.lastHour !== null && hr !== AMB.lastHour && (hr === 6 || hr === 12 || hr === 18)) { bell(0.05 * inside); setTimeout(() => bell(0.045 * inside), 2600); }
+  AMB.lastHour = hr; if ((AMB.bellT -= dt) < 0) { AMB.bellT = 80 + Math.random() * 120; if (dayBirds > 0.5 && Math.random() < 0.5) bell(0.025 * inside); }
+}
+
+;await __Y(87.0, "…");
+// ===== 34_emote_pwa.js =====
+// ---------- Leo emotes (Shift+1…6, Menu, 😊 on phones) ----------
+const EMOTES = [['wave', '👋 Wave'], ['laugh', '😄 Laugh'], ['think', '🤔 Think'], ['point', '👉 Point'], ['cheer', '🙌 Cheer'], ['sit', '🧘 Sit down']];
+const EMO = { k: null, t: 0, temp: false };
+function emote(k) { EMO.k = k; EMO.t = 0; if (camMode !== 'walk') setCamMode('walk');
+  if (!TP.on && !AD.on) { EMO.temp = true; adSet(true, 'face'); AD.quiet = true; } toast(EMOTES.find(e => e[0] === k)[1], 900); }
+function emoteTick(dt) { if (!EMO.k) return; EMO.t += dt; const moving = TP.spd > 0.4 || TRAVEL.fn;
+  if ((EMO.k !== 'sit' && EMO.t > 2.8) || (EMO.k === 'sit' && moving && EMO.t > 0.5) || (EMO.k !== 'sit' && moving)) { EMO.k = null; if (EMO.temp) { EMO.temp = false; AD.quiet = false; adSet(false); } } }
+// pose overrides on top of leoPose()
+{ const lp0 = leoPose; leoPose = () => { const P = lp0(); if (!EMO.k || TRAVEL.fn) return P; const t = EMO.t, w = Math.min(1, t * 4);
+  const arm = (s, rx, rz, el) => { P.sh[s] = { rx: P.sh[s].rx + (rx - P.sh[s].rx) * w, ry: 0, rz: P.sh[s].rz + (rz - P.sh[s].rz) * w }; P.el[s] = P.el[s] + (el - P.el[s]) * w; };
+  switch (EMO.k) {
+    case 'wave': arm(1, 0.4, 2.5 + Math.sin(t * 11) * 0.28, 0.7); P.headY = 0.1; break;
+    case 'cheer': arm(0, 2.9, -0.35, 0.2); arm(1, 2.9, 0.35, 0.2); P.base[1] += Math.abs(Math.sin(t * 7)) * 0.07 * w; P.headX = 0.25; break;
+    case 'think': arm(1, 1.25, 0.25, 2.35); arm(0, 0.55, -0.2, 1.4); P.headX = -0.12 * w; P.headY = 0.25 * w; break;
+    case 'point': arm(1, 1.55, 0.05, 0.05); P.headY = 0; P.lean = 0.05; break;
+    case 'laugh': arm(0, 0.55, -0.1, 1.6); arm(1, 0.55, 0.1, 1.6); P.lean = -0.12 * w + Math.sin(t * 15) * 0.03; P.headX = (0.3 + Math.sin(t * 15) * 0.06) * w; break;
+    case 'sit': P.hip = 0.72 - 0.52 * w; P.tx = [1.45 * w, 1.45 * w]; P.kn = [2.4 * w, 2.4 * w]; arm(0, 0.6, -0.1, 0.9); arm(1, 0.6, 0.1, 0.9); break; }
+  return P; }; }
+addEventListener('keydown', e => { if (!e.shiftKey || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; const m = /^Digit([1-6])$/.exec(e.code); if (m) { e.preventDefault(); e.stopImmediatePropagation(); emote(EMOTES[+m[1] - 1][0]); } }, true);
+{ const drop = $('menuDrop'); if (drop) { const row = document.createElement('div'); row.style.cssText = 'grid-column:1/-1;display:flex;gap:4px;flex-wrap:wrap;align-items:center;color:#fff;font:600 12px system-ui;padding:2px';
+  row.innerHTML = '<span style="width:100%">Leo emotes (Shift+1…6)</span>'; for (const [k, n] of EMOTES) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n.split(' ')[0]; b.title = n; b.setAttribute('aria-label', n); b.style.flex = '1'; b.onclick = () => emote(k); row.appendChild(b); }
+  drop.appendChild(row);
+  const sb = document.createElement('button'); sb.id = 'bSeason'; sb.type = 'button'; const NM = { monsoon: '🌧 Monsoon green', harvest: '🌾 Golden harvest', winter: '❄ Misty winter' };
+  const sync = () => { sb.innerHTML = `<span class="tx">${NM[S.season] || NM.monsoon}</span><span class="ic">🍂</span>`; }; sync();
+  sb.onclick = () => { setSel('season', { monsoon: 'harvest', harvest: 'winter', winter: 'monsoon' }[S.season] || 'monsoon'); sync(); toast('Season: ' + NM[S.season], 1100); }; drop.appendChild(sb); } }
+if (typeof TC !== 'undefined' && TC.on && $('tcTop')) { const b = document.createElement('button'); b.id = 'tcEmo'; b.className = 'b sm'; b.type = 'button'; b.setAttribute('aria-label', 'Emotes'); b.textContent = '😊';
+  let i = 0; b.onclick = () => { emote(EMOTES[i % EMOTES.length][0]); i++; }; $('tcTop').appendChild(b); }
+// ---------- Installable app (PWA) on the GitHub Pages link: home-screen icon, full screen, works offline ----------
+const PWA = { prompt: null, ok: location.protocol === 'https:' && !/claude\.(ai|site)|claudeusercontent|anthropic/.test(location.host) };
+if (PWA.ok) { const add = (tag, attrs) => { const el = document.createElement(tag); for (const k in attrs) el.setAttribute(k, attrs[k]); document.head.appendChild(el); };
+  add('link', { rel: 'manifest', href: 'manifest.webmanifest' }); add('meta', { name: 'theme-color', content: '#1c1410' }); add('link', { rel: 'apple-touch-icon', href: 'icons/icon-192.png' });
+  add('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }); add('meta', { name: 'mobile-web-app-capable', content: 'yes' });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.prompt = e; const b = $('bInstall'); if (b) b.hidden = false; }); }
+{ const drop = $('menuDrop'); if (drop && PWA.ok && !matchMedia('(display-mode: standalone)').matches) { const b = document.createElement('button'); b.id = 'bInstall'; b.type = 'button'; b.innerHTML = '<span class="tx">📲 Install app</span><span class="ic">📲</span>';
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); b.hidden = !ios;
+  b.onclick = () => { if (PWA.prompt) { PWA.prompt.prompt(); PWA.prompt.userChoice.then(r => { if (r.outcome === 'accepted') { toast('Installed — open Leo\'s House from your home screen', 2600); b.hidden = true; } PWA.prompt = null; }); }
+    else if (ios) toast('In Safari tap Share, then "Add to Home Screen"', 3500); else toast('Use your browser menu → Install app', 2600); }; drop.appendChild(b); } }
+window.__EMO = { emote, EMO, PWA };
 
 ;await __Y(88.0, "Mixing the paint…");
 await shadersReady(f => __Y(88 + f * 9, 'Mixing the paint…'));

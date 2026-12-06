@@ -126,7 +126,7 @@ function droneKeys() {
 }
 
 // ---- scenes: save the whole moment and bring it back ----
-const SC_KEYS = ['time', 'az', 'el', 'sunPow', 'rays', 'warm', 'lampPow', 'weather', 'wind', 'leaves', 'season', 'grade', 'fstop', 'focusMode', 'focus', 'shake', 'bars', 'mblur', 'expo', 'sat', 'bloom', 'stroke', 'brush', 'grain', 'mm', 'fov'];
+const SC_KEYS = ['style', 'arcK', 'time', 'az', 'el', 'sunPow', 'rays', 'warm', 'lampPow', 'weather', 'wind', 'leaves', 'season', 'grade', 'fstop', 'focusMode', 'focus', 'shake', 'bars', 'mblur', 'expo', 'sat', 'bloom', 'stroke', 'brush', 'grain', 'mm', 'fov'];
 let SCENES = store.get('scenes1') || [];
 function renderScenes() { const box = $('scList'); box.textContent = '';
   SCENES.forEach((sc, i) => { const r = document.createElement('div'); r.className = 'shotRow'; const n = document.createElement('span'); n.textContent = sc.name; r.appendChild(n);

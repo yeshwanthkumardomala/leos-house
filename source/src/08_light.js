@@ -71,5 +71,27 @@ function computeLight(time) {
   L.flash = flash * (Math.sin(time * 60) > 0 ? 1 : 0.4);
   if (L.flash > 0) { L.sky = vadd(L.sky, sc3([0.7, 0.75, 1.0], L.flash * 2.5)); L.skyExp *= 1 + L.flash * 2; }
   if (S.season !== 'monsoon') seasonLight();
+  arcLight(day, low);
+}
+// ---- one time-of-day track for the Arcane colour script: shadow hue, warm light hue, rim colour and grade all follow S.time ----
+const ARC_KEYS = [ // t, shadow hue, lit hue, rim colour, grade shadows, grade highlights, lift
+  [0, [0.45, 0.55, 1.12], [0.9, 0.95, 1.1], [0.4, 0.55, 1.0], [0.8, 0.88, 1.12], [1.02, 0.98, 0.96], [0, 0.01, 0.03]],
+  [5.6, [0.62, 0.78, 1.04], [1.08, 0.9, 0.82], [1.0, 0.7, 0.62], [0.86, 0.95, 1.08], [1.08, 0.98, 0.9], [0.01, 0.012, 0.02]],
+  [9, [0.6, 0.86, 0.98], [1.06, 1.0, 0.9], [0.95, 0.95, 1.0], [0.88, 0.98, 1.05], [1.06, 1.0, 0.9], [0.005, 0.01, 0.015]],
+  [13, [0.68, 0.68, 1.06], [1.07, 1.0, 0.86], [1.0, 0.9, 0.72], [0.9, 0.95, 1.06], [1.07, 1.0, 0.86], [0.01, 0.008, 0.01]],
+  [16.6, [0.55, 0.82, 0.97], [1.16, 0.9, 0.72], [1.0, 0.6, 0.72], [0.8, 0.97, 1.1], [1.12, 0.96, 0.8], [0.012, 0.008, 0.015]],
+  [18.4, [0.6, 0.6, 1.08], [1.2, 0.8, 0.7], [1.0, 0.45, 0.62], [0.82, 0.86, 1.1], [1.14, 0.92, 0.8], [0.015, 0.005, 0.02]],
+  [19.6, [0.5, 0.6, 1.12], [1.0, 0.86, 0.82], [0.5, 0.7, 1.0], [0.78, 0.88, 1.12], [1.1, 0.95, 0.82], [0.005, 0.01, 0.03]],
+  [24, [0.45, 0.55, 1.12], [0.9, 0.95, 1.1], [0.4, 0.55, 1.0], [0.8, 0.88, 1.12], [1.02, 0.98, 0.96], [0, 0.01, 0.03]]];
+L.grade = { sh: [1, 1, 1], hi: [1, 1, 1], lift: [0, 0, 0], c: 1.08, bw: 0, s: 1.1 };
+function arcLight(day, low) {
+  const t = ((S.time % 24) + 24) % 24; let i = 0; while (i < ARC_KEYS.length - 2 && ARC_KEYS[i + 1][0] <= t) i++;
+  const A = ARC_KEYS[i], B = ARC_KEYS[i + 1], k = smooth(0, 1, (t - A[0]) / (B[0] - A[0]));
+  L.shHue = mix3(A[1], B[1], k); L.litHue = mix3(A[2], B[2], k);
+  const rimI = 0.06 * (vlen(L.sunC) * 0.5 + 1.2) * (0.5 + 0.5 * day) + 0.05 * L.night;
+  L.rimC = sc3(mix3(A[3], B[3], k), rimI);
+  const amp = (v, g) => v.map(x => 1 + (x - 1) * g); L.grade.sh = amp(mix3(A[4], B[4], k), 1.7); L.grade.hi = amp(mix3(A[5], B[5], k), 1.5); L.grade.lift = mix3(A[6], B[6], k); L.grade.c = 1.14; L.grade.s = 1.16;
+  L.arc = S.style === 'arcane' ? clamp(S.arcK == null ? 0.8 : S.arcK, 0, 1) : 0;
+  if (L.arc > 0) L.rays *= 1 + low * 0.9 * day * L.arc;   // golden hour: stronger shafts of light
 }
 

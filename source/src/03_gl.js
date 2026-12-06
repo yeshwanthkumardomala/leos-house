@@ -87,7 +87,7 @@ function makeTargets(w, h, ms) {
   RT.scene = fbo(RT.color, RT.depth);
   RT.msF = null; RT.msC = null; RT.msD = null;
   if (ms) {
-    RT.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, gl.RGBA16F, w, h);
+    RT.msC = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msC); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, hasFloat ? gl.RGBA16F : gl.RGBA8, w, h);
     RT.msD = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.msD); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, gl.DEPTH_COMPONENT32F, w, h);
     RT.msF = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.msF);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, RT.msC);

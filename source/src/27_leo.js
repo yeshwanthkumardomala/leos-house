@@ -74,7 +74,7 @@ function leoPose() {
 }
 const LM = new Float32Array(16);
 function drawLeo(prog, shadow) {
-  if (!TP.on && !(camMode === 'fly' && (TP.mode > 0 || TC.dir) && TP.seen)) return; if (shadow && S.quality === 'low') return;
+  if (!TP.on && !(AD.on && camMode === 'walk') && !(camMode === 'fly' && (TP.mode > 0 || TC.dir) && TP.seen)) return; if (shadow && S.quality === 'low') return;
   const P = leoPose(), root = lmat(P.base, -P.yaw, 0, 0), hipM = lmul(root, lmat([0, P.hip, 0], 0, P.swing ? -P.swing : 0, 0)), torsoM = lmul(hipM, lmat([0, 0, 0], 0, -P.lean, 0));
   drawMesh(prog, LEO.torso, torsoM);
   drawMesh(prog, LEO.head, lmul(torsoM, lmat([0, 0.5, 0], P.headY, P.headX + P.lean * 0.5, 0)));
@@ -93,7 +93,7 @@ EXTRA_DRAW.push(drawLeo);
 const TP_MODES = [null, { back: 2.2, side: 0.42, up: 0.18, h: 1.3 }, { back: 3.6, side: 0, up: 0.7, h: 1.15 }];
 const TP_RES = new CANNON.RaycastResult();
 function tpUpdate(dt) {
-  TP.on = TP.mode > 0 && camMode === 'walk' && !cam.anim && !CINE.driving;
+  TP.on = TP.mode > 0 && camMode === 'walk' && !cam.anim && !CINE.driving && !AD.on;
   if (camMode === 'walk') { if (!TP.seen) TP.bodyYaw = cam.yaw; TP.seen = true; const lp = TP.last || PL.p.slice(), d = Math.hypot(PL.p[0] - lp[0], PL.p[2] - lp[2]), v = dt > 0 ? d / dt : 0;
     TP.spd += (Math.min(v, 7) - TP.spd) * Math.min(1, dt * 10); TP.ph += Math.min(d, 0.5) * 5.2; TP.air = PL.ground ? 0 : TP.air + dt;
     if (d > 0.002 && !(grab && grab.carry)) { let want = Math.atan2(PL.p[0] - lp[0], -(PL.p[2] - lp[2])), dd = want - TP.bodyYaw; while (dd > PI) dd -= TAU; while (dd < -PI) dd += TAU; TP.bodyYaw += dd * Math.min(1, dt * 10); }

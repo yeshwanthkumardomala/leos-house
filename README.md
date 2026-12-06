@@ -61,7 +61,7 @@ Add these to the address, e.g. `…/leos-house/?director=1&hud=0&time=17.4`
 
 - `index.html` — the current build (this is what GitHub Pages serves).
 - `manifest.webmanifest`, `sw.js`, `icons/` — the installable app (PWA) and offline cache.
-- `versions/` — every earlier version (`v1.0.html` … `v13.4.html`), with notes in `versions/CHANGELOG.md`.
+- `versions/` — every earlier version (`v1.0.html` … `v14.0.html`), with notes in `versions/CHANGELOG.md`.
 - `source/` — the readable source: `src/*.js` (numbered so they load in order), `template.html`, `vendor/` (cannon-es physics, mp4-muxer), and `build.mjs`.
 
 ## Building

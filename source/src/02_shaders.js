@@ -37,7 +37,7 @@ precision highp float;precision highp sampler2DShadow;
 in vec3 vW,vN,vC;in vec2 vU;in float vM;in vec4 vL;in float vLZ;in vec3 vO,vON;out vec4 o;uniform sampler2D uDet,uBoard,uKolam,uPaintTex;uniform vec4 uKolamR;uniform float uDetail;uniform vec3 uWallO,uWallI,uRoofT;
 uniform sampler2DShadow uShadow;uniform float uOff,uSeason,uLogK;uniform vec4 uTint;uniform float uCut,uPaint,uHi,uSmSize,uLExt,uTime,uWind,uDap,uNight,uRain,uFog,uSkyExp,uLampFl;
 uniform vec3 uSun,uSunC,uSky,uAmb,uCam;uniform vec3 uLampP[6],uLampC[6];
-uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint;uniform float uToon,uShTintK,uRim;uniform vec3 uSplash[4];uniform vec4 uPond;
+uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint,uShHue,uLitHue,uRimC;uniform float uToon,uShTintK,uRim,uArc;uniform vec3 uSplash[4];uniform vec4 uPond;
 ${GLSL_NOISE}${GLSL_FIELD}
 vec3 sky(vec3 p){
  vec2 q=vec2(p.x,p.y);float t=uTime;
@@ -242,7 +242,7 @@ void main(){
    if(dk==1||dk==2){float pd=length(vW.xz-uPond.xy);wetD=smoothstep(uPond.z+1.6,uPond.z+0.3,pd)*smoothstep(uPond.w+0.5,uPond.w+0.05,vW.y);alb*=1.-0.42*wetD;}   // dark, wet stones and mud at the waterline
    if(dk==5){alb*=mix(1.,0.55+0.9*C.h,k);}
   }}alb=mix(alb,uTint.rgb,uTint.a);if(uOff>.5&&(emit>.5||m==18)){emit=0.;alb*=m==8?0.05:0.35;}
- float dk=dab(vW,n)*uPaint*(m==2?0.55:1.);alb*=0.94+0.12*dk;alb=mix(alb,alb*vec3(1.07,0.98,0.9),dk*0.25*uPaint);
+ float dk=dab(vW,n)*(uPaint+0.55*uArc*smoothstep(70.,20.,length(vW-uCam)))*(m==2?0.55:1.);alb*=0.94+0.12*dk;alb=mix(alb,alb*vec3(1.07,0.98,0.9),dk*0.25*uPaint);
  if(emit>.5){o=vec4(alb*(0.4+uLampFl*3.2),1.);return;}
  vec3 lp=vL.xyz/vL.w*.5+.5;float sh=0.;
  if(lp.z>1.||lp.x<0.||lp.x>1.||lp.y<0.||lp.y>1.)sh=1.;else{vec2 ts=vec2(1.5/uSmSize);
@@ -255,7 +255,7 @@ void main(){
  float lit=sh*dap*diff;
  float under=0.;if(!inPlat(vW.xz)&&inField(vW.xz)){vec4 F=fieldAt(vW.xz);under=smoothstep(0.3,0.8,F.y)*step(vW.y,F.z-1.5);}
  lit*=mix(1.,smoothstep(0.6,0.78,fbm(vW.xz*0.22+vec2(uTime*0.015,0.)))*0.85,under);     // deep forest: only flecks of sun reach the floor
- vec3 sun=uSunC*lit;
+ vec3 sun=uSunC*lit*mix(vec3(1),uLitHue,uArc);
  float ring=max(abs(vW.x),abs(vW.z));float roofY=ring>7.?8.8-1.175*(ring-7.):8.8-0.8*(7.-ring);
  float indoor=step(ring,9.15)*step(vW.y,roofY-0.05)*smoothstep(2.6,3.6,ring);
   vec3 fill=uSky*(0.5+0.3*n.y)*mix(1.,0.4,indoor);
@@ -263,7 +263,7 @@ void main(){
  float ao=1.-0.5*under;
  vec3 lamp=vec3(0),ll=vec3(0,1,0);float dl=9.;vec3 lampC=vec3(0);
  for(int i=0;i<6;i++){vec3 tl=uLampP[i]-vW;float d=length(tl);vec3 l=tl/d;lamp+=uLampC[i]*(max(dot(n,l),0.)*.8+.2)/(1.+d*d*2.2);if(d<dl){dl=d;ll=l;lampC=uLampC[i];}}
- vec3 col=alb*(sun*(0.42+0.58*indoor)+(fill+amb)*ao+lamp);
+ vec3 col=alb*(sun*(0.42+0.58*indoor)+(fill+amb)*ao*mix(vec3(1),uShHue*0.92,uArc*0.85)+lamp*(1.+uArc*0.35));   // Arcane: cool, deeper fill; warm lamps glow a bit more
  float fres=pow(1.-max(dot(n,V),0.),3.);
  col+=alb*fres*(uSunC*0.05+uSky*0.12+lampC*0.04)*ao;
  {float gls=(m==47)?0.4:(m==29)?0.55:(m==1)?0.3:(m==30||m==35||m==32)?0.12:(m==13||m==40||m==42)?0.28:(m==17)?0.2:(m==4||m==5||m==12||m==21||m==25)?0.0:0.06;
@@ -273,8 +273,10 @@ void main(){
  if(m==16||m==18){vec3 hv=normalize(uSun+V);col+=uSunC*pow(max(dot(n,hv),0.),40.)*0.5*lit+lampC*pow(max(dot(n,normalize(ll+V)),0.),30.)*0.4/(1.+dl*dl*3.);}
  if(m==18)col+=c18(alb);
  if(m==40||m==44||m==42||m==45)col+=alb*uSunC*(0.06+0.45*pow(max(dot(-V,uSun),0.),4.))*sh*vU.y*(1.-under*0.7);   // light glowing through blades
- col=mix(col,col*uShTint,(1.-lit)*uShTintK*(1.-indoor*0.5));     // shadows turn cool violet, not grey
+ col=mix(col,col*mix(uShTint,uShHue,uArc),(1.-lit)*(uShTintK+0.3*uArc)*(1.-indoor*0.5*(1.-uArc*0.6)));     // shadows turn cool (teal/violet by time of day), not grey
+ if(uArc>0.01){float lc=dot(col,vec3(.299,.587,.114));col=max(mix(vec3(lc),col,1.+uArc*(0.1+0.28*(1.-lit))),0.);}   // Arcane: rich, saturated shadows
  col+=alb*(uSky*0.5+uSunC*0.06)*pow(fres,1.5)*uRim*(1.-indoor);                 // a soft rim of sky light on silhouettes
+ col+=uRimC*pow(fres,1.4)*uArc*(0.3+0.7*lit)*(1.-indoor*0.6);                  // Arcane: coloured edge light (gold, teal, magenta by time of day)
  if(uRain>0.05&&indoor<0.5&&n.y>0.8&&(m==31||m==33||m==30||m==35||m==1)){float pm=smoothstep(0.6,0.7,fbm(vW.xz*0.45+3.))*smoothstep(0.85,0.97,n.y)*min(1.,uRain);
   col*=1.-0.3*min(1.,uRain);vec3 r=reflect(-V,vec3(0.,1.,0.)+vec3(sin(vW.x*9.+uTime*3.),0.,cos(vW.z*8.+uTime*2.7))*0.02);vec3 skyc=mix(uHor,uTop,clamp(r.y*2.,0.,1.))*uSkyExp*0.32;
   col=mix(col,skyc,pm*0.75);}

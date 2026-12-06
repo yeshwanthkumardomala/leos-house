@@ -6,6 +6,7 @@ const saveCine = () => store.set('cine1', { keys: CINE.keys, shots: CINE.shots }
 function setFov(deg) { S.fov = deg; cam.fov = deg * DEG; S.mm = Math.round(12 / Math.tan(deg * DEG / 2)); syncUI('mm'); saveSettings(); }
 
 // colour looks: shadow tint, highlight tint, lift, contrast, black-and-white, saturation
+const REND = { i: 0, n: 0, fps: 30 };
 const GRADES = {
   natural: { sh: [1, 1, 1], hi: [1, 1, 1], lift: [0, 0, 0], c: 1, bw: 0, s: 1 },
   golden: { sh: [1.0, 0.95, 0.88], hi: [1.08, 0.99, 0.84], lift: [0.025, 0.012, 0], c: 1.04, bw: 0, s: 1.08 },
@@ -222,6 +223,7 @@ async function cineRender() {
   try {
     for (let i = 0; i < N && !CINE.cancel && !err; i++) {
       tSim += dt; update(dt, tSim); render(tSim);
+      REND.i = i; REND.n = N; REND.fps = fps;
       const vf = new VideoFrame(typeof frameSource === 'function' ? frameSource() : canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
       enc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 4));

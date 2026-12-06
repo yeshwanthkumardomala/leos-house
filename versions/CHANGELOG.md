@@ -246,3 +246,17 @@ The starting point: one painterly room.
 | Storyboard / Album | U / Y | 🎬 bar |
 | Zipline / bicycle | Z / Enter | 🚲 button |
 | Pause physics / Undo | P / Ctrl+Z | Controls panel |
+
+## v13.5 – v13.6
+- Staged loading with an animated progress screen and load timer; shaders compile in parallel; faster startup physics.
+- Stairwell railing clash fixed; edge smoothing, gentler sharpening and steadier auto resolution to reduce flicker.
+
+## v14.0 — Arcane, director and app
+- **Arcane look** (default): a time-of-day colour script drives cool teal/violet shadows, warm gold/orange light, coloured rim light, painted surfaces and a matching grade; Natural / Painted / Arcane switch and an Arcane strength slider in the menu.
+- **Any laptop**: quality measured on the device the first time you step in (Lite / Balanced / Beautiful), look cost scales per tier, 30 fps battery cap, recovery from graphics resets, safe fallback when float render targets are missing.
+- **Auto director** (I): cuts between drone, tracking, low hero, wide, over-the-shoulder, close-up and establishing shots; 1–6 pick a shot; won't cut mid-pour.
+- **Link options**: director, cam, hud, time, dayspeed, style, weather, season, autostart.
+- **Episodes**: six one-click setups; title and end cards with your channel name in renders.
+- **Soundscape**: dawn birds, midday cicadas, crickets and frogs after dusk, a far temple bell, the mill wheel.
+- **Leo emotes** (Shift+1…6 or 😊): wave, laugh, think, point, cheer, sit; in first person the camera cuts to a close-up while he does it.
+- **Season** switch in the menu; **installable app** (PWA) with offline cache on the GitHub Pages link.

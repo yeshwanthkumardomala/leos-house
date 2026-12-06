@@ -105,7 +105,7 @@ function render(time) {
     .v3('uSun', L.sun).v3('uSunC', L.sunC).v3('uSky', L.sky).v3('uAmb', L.amb).v3('uCam', cam.pos)
     .v3('uTop', L.top).v3('uHor', L.hor).v3('uCloud', L.cloud).v3('uFar', L.far).v3('uMid', L.mid).v3('uNear', L.near).v3('uMist', L.mist)
     .i('uDet', 6).i('uBoard', 9).i('uKolam', 10).i('uPaintTex', 11).f('uKolamR', KOLAM.x0, KOLAM.z0, KOLAM.size, KOLAM.y).v3('uWallO', BUILD.paint.wallO).v3('uWallI', BUILD.paint.wallI).v3('uRoofT', BUILD.paint.roof).f('uDetail', S.quality === 'low' ? 0.7 : 1).i('uField', 4).f('uFR', ...(VEG.FR || [0, 0, 1, 0])).f('uFN', ...(VEG.FN || [1, 1]));
-    p.v3v('uSplash', SPLASH).f('uPond', POND.x, POND.z, POND.R, POND.wy + LIFE.pondRise).f('uToon', LOOKCFG.toon * S.bands).v3('uShTint', LOOKCFG.shadowTint).f('uShTintK', LOOKCFG.shadowTintK).f('uRim', LOOKCFG.rim);
+    p.v3v('uSplash', SPLASH).f('uPond', POND.x, POND.z, POND.R, POND.wy + LIFE.pondRise).f('uToon', LOOKCFG.toon * S.bands).v3('uShTint', LOOKCFG.shadowTint).f('uShTintK', LOOKCFG.shadowTintK).f('uRim', LOOKCFG.rim).v3('uShHue', L.shHue).v3('uLitHue', L.litHue).v3('uRimC', L.rimC).f('uArc', L.arc);
     p.v3v('uLampP', lamps.p).v3v('uLampC', lamps.c); p.m('uModel', ident); return p; };
   const pm = setMainU(progMain.use());
   drawScene(pm, false);
@@ -161,7 +161,7 @@ function render(time) {
     .v3('uCam', cam.pos).v3('uSun', L.sun).v3('uSunC', L.sunC).f('uRes', W, H).f('uInk', S.ink == null ? LOOKCFG.ink : S.ink)
     .f('uStroke', S.stroke * S.paint * (H / 720)).f('uSharp', (PERF.scale < 0.95 ? 0.06 : 0.14) * (1 - clamp(S.paint, 0, 1))).f('uGrain', S.grain).f('uSat', S.sat * (GRADES[S.grade] || GRADES.natural).s).f('uExpo', S.expo).f('uBloomI', S.bloom * 0.16)
     .f('uTime', time).f('uWarm', S.warm).f('uMotes', L.day * (1 - L.rain * 0.6)).f('uFlash', L.flash * 0.6);
-  const G = GRADES[S.grade] || GRADES.natural; progFinal.v3('uShT', G.sh).v3('uHiT', G.hi).v3('uLift', G.lift).f('uContr', G.c).f('uBW', G.bw).f('uBars', letterBars(W, H));
+  const G = S.style === 'arcane' && S.grade === 'natural' ? L.grade : GRADES[S.grade] || GRADES.natural; progFinal.v3('uShT', G.sh).v3('uHiT', G.hi).v3('uLift', G.lift).f('uContr', G.c).f('uBW', G.bw).f('uBars', letterBars(W, H));
   quad(null, W, H); gl.activeTexture(gl.TEXTURE0);
 }
 const CUT = { all: 1e9, first: FL[2] - 0.35, ground: FL[1] - 0.45, attic: 1e9 };
@@ -546,6 +546,7 @@ function setHand(target) { // the grab hand never goes through walls, floors or 
 let frameN = 0, last = performance.now(), tSim = 0, acc = 0, layoutDirty = false, layoutT = 0, gustT = 0, gust = 0;
 const bedPrev = { v: null }, dogPrev = { v: null };
 function update(dt, time) {
+  adPre();
   holdUpdate(dt); boardTick(dt); gardenTick(dt); canPour(dt); tinkFollow(dt); powerTick(dt); bikeTick(dt); kolamTick(dt); clayTick(dt); musicTick(); outdoorTick(dt); storyTick(dt); banyanTick(); choreTick();
   if (cineUpdate(dt)) { /* a camera path or follow shot drives the camera */ }
   else if (cam.anim) { const A = cam.anim; A.t += dt / A.dur; const t = Math.min(1, A.t); setCam(lerpCam(A.a, A.b, (ease[A.e] || ease.smooth)(t))); if (t >= 1) { cam.anim = null; playing = false; if (A.onEnd) A.onEnd(); } }
@@ -566,7 +567,7 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  tpUpdate(dt); filmUiTick(); touchTick(dt);
+  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }
@@ -633,6 +634,7 @@ function update(dt, time) {
 }
 function frame(now) {
   if (CINE.busy) { last = now; requestAnimationFrame(frame); return; }
+  if (S.cap30 && !CINE.busy && now - last < 30) { requestAnimationFrame(frame); return; }
   const dt = Math.min(0.1, (now - last) / 1000); last = now; tSim += dt;
   const u0 = performance.now(); update(dt, tSim); const u1 = performance.now(); resize(); gpuPoll(); const gb = gpuBegin(); render(tSim); gpuEnd(gb); paintCapture(); filmCapture(); const u2 = performance.now(); PERF.upd = (PERF.upd || 0) * 0.9 + (u1 - u0) * 0.1; PERF.ren = (PERF.ren || 0) * 0.9 + (u2 - u1) * 0.1; perfFrame(Math.min(250, now - (frame.prev || now))); frame.prev = now;
   if (snapReq) { snapReq = false; canvas.toBlob(b => saveFile(b, `leos-room-${S.aspect.replace(':', 'x')}-${S.res}p.png`), 'image/png'); recRes = null; resize(); }

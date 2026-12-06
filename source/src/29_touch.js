@@ -45,6 +45,7 @@ body.tc #carryBar { left: max(12px, env(safe-area-inset-left,0px)) !important; r
 body.tc #carryBar button { padding: 7px 11px; font-size: 13px; min-height: 0; border-radius: 18px; }
 body.tc #carryBar button[data-k="Place"] { display: none; } body.tc #carryBar:not(.paper) button[data-k="Crumple"], body.tc #carryBar:not(.paper) button[data-k="Tear"] { display: none; }
 body.filming #tc { visibility: visible !important; } body.filming #tc > *:not(#tcStop) { visibility: hidden !important; } body.filming #tcStop { visibility: visible !important; }
+@media (max-height: 520px) { #tcTop { flex-direction: row; } }
 @media (orientation: portrait) { #tcL { width: 56vw; height: 46vh; } #tcCtx { bottom: calc(250px + env(safe-area-inset-bottom,0px)); right: 16px; } }`;
   document.head.appendChild(st);
   const tc = document.createElement('div'); tc.id = 'tc'; tc.innerHTML = `
