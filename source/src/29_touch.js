@@ -154,7 +154,7 @@ function ctxDo() { const c = TC.ctx || ctxFind(); if (c) c.act(); else if (!tapT
 function tcLayout() { const bar = $('bar'); if (!bar) return; let y = 8; for (const el of bar.querySelectorAll('.brand, #bMenu')) y = Math.max(y, el.getBoundingClientRect().bottom); document.documentElement.style.setProperty('--tcTop', Math.round(y + 10) + 'px'); }
 addEventListener('resize', () => setTimeout(tcLayout, 50)); addEventListener('orientationchange', () => setTimeout(tcLayout, 300));
 function touchTick(dt) { { const sh = id => { const e = document.getElementById(id); return e && !e.hidden; }; // a settings sheet is open: hide the game controls so they never sit on top of it
-    document.body.classList.toggle('tcUnder', sh('panel') || sh('shots') || sh('resetMenu') || !!document.querySelector('#epPanel:not([hidden])')); }
+    document.body.classList.toggle('tcUnder', sh('panel') || sh('shots') || sh('resetMenu') || sh('menuDrop') || sh('chores') || !!document.querySelector('#epPanel:not([hidden])')); }
   if (!$('tc')) return; if ((TC.layT = (TC.layT || 0) - dt) < 0) { TC.layT = 1; tcLayout(); }
   { const cb = $('carryBar'); if (cb && !cb.hidden) cb.classList.toggle('paper', !!(grab && grab.o.d && grab.o.d.paper)); }
   if ((TC.ctxT -= dt) < 0) { TC.ctxT = 0.18; TC.ctx = TC.dir ? null : ctxFind(); const c = $('tcCtx'); c.hidden = !TC.ctx; if (TC.ctx) c.textContent = TC.ctx.label; }

@@ -304,3 +304,6 @@ The starting point: one painterly room.
 
 ## v17.2 — Phone layout fix
 - On phones, the joystick and action buttons now hide while the Menu panel, shots, reset menu or episode list is open, so they never sit on top of the settings. They come back as soon as the panel closes.
+
+## v17.3 — Phone Menu overlap fix
+- The joystick and touch buttons also hide while the ☰ Menu or Today's list is open, so menu buttons never sit under the controls.
