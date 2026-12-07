@@ -301,3 +301,6 @@ The starting point: one painterly room.
 - "Teo, come!" (Q, Menu or 🐕 button) now works whatever Teo is doing: he stops chasing his tail, zooming, scratching, rolling, eating or chasing birds and comes to Leo; if he was chewing a toy he drops it first. A fetch, a trick or digging still finishes first.
 - The game can no longer freeze from a single glitch: each add-on (Teo, creatures, director, emotes, physics, ambience, touch controls) runs guarded, and Teo resets himself to following Leo if anything goes wrong.
 - Checked again from scratch: loading, walking, jumping, third person, carrying, throwing, breaking, doors, Build, the well → can → garden loop, bike, swing, auto director, episodes, recording (Esc stops), Teo, creatures, menu switches, Lite quality and the phone controls.
+
+## v17.2 — Phone layout fix
+- On phones, the joystick and action buttons now hide while the Menu panel, shots, reset menu or episode list is open, so they never sit on top of the settings. They come back as soon as the panel closes.

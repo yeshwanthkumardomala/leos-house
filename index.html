@@ -7299,7 +7299,7 @@ if (TC.on) {
 body.tc #joy, body.tc #updown, body.tc #bRoot, body.tc #bBike, body.tc #bThrow, body.tc.dir #cineBar { display: none !important; }
 #tc { position: fixed; inset: 0; z-index: 7; pointer-events: none; user-select: none; -webkit-user-select: none; touch-action: none; }
 #tc button, #tcL { pointer-events: auto; touch-action: none; }
-#tc[hidden], body.tcHide #tc { display: none !important; }
+#tc[hidden], body.tcHide #tc, body.tcUnder #tc { display: none !important; }
 #tcL { position: absolute; left: 0; bottom: 0; width: 42vw; height: 62vh; }
 .tcBase { position: absolute; width: 128px; height: 128px; margin: -64px 0 0 -64px; border-radius: 50%; border: 2px solid rgba(255,255,255,.45); background: rgba(20,16,12,.22); pointer-events: none; }
 .tcKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
@@ -7443,7 +7443,8 @@ function ctxFind() {
 function ctxDo() { const c = TC.ctx || ctxFind(); if (c) c.act(); else if (!tapThing(0.5, 0.5) && !tapDoor(0.5, 0.5)) tryCarry(0.5, 0.5); }
 function tcLayout() { const bar = $('bar'); if (!bar) return; let y = 8; for (const el of bar.querySelectorAll('.brand, #bMenu')) y = Math.max(y, el.getBoundingClientRect().bottom); document.documentElement.style.setProperty('--tcTop', Math.round(y + 10) + 'px'); }
 addEventListener('resize', () => setTimeout(tcLayout, 50)); addEventListener('orientationchange', () => setTimeout(tcLayout, 300));
-function touchTick(dt) {
+function touchTick(dt) { { const sh = id => { const e = document.getElementById(id); return e && !e.hidden; }; // a settings sheet is open: hide the game controls so they never sit on top of it
+    document.body.classList.toggle('tcUnder', sh('panel') || sh('shots') || sh('resetMenu') || !!document.querySelector('#epPanel:not([hidden])')); }
   if (!$('tc')) return; if ((TC.layT = (TC.layT || 0) - dt) < 0) { TC.layT = 1; tcLayout(); }
   { const cb = $('carryBar'); if (cb && !cb.hidden) cb.classList.toggle('paper', !!(grab && grab.o.d && grab.o.d.paper)); }
   if ((TC.ctxT -= dt) < 0) { TC.ctxT = 0.18; TC.ctx = TC.dir ? null : ctxFind(); const c = $('tcCtx'); c.hidden = !TC.ctx; if (TC.ctx) c.textContent = TC.ctx.label; }
