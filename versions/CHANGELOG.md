@@ -289,3 +289,10 @@ The starting point: one painterly room.
 - Muddy paw prints across the floors after rain or the stream (they fade; Reset clears them).
 - Eight tricks for treats — sit, paw, roll over, lie down, spin, high-five, play dead, speak — and he remembers each one he has learned.
 - Sleeps at the foot of Leo's bed when Leo is in his room at night; licks Leo's face or nudges his hand when petted.
+
+## v17.0 — Creatures of the hill
+- **Birds that land**: sparrows and mynas hop, peck and scatter to the roof or trees when Leo or Teo comes close, then come back; crows on the roof ridge and the well (caw), pigeons on the eaves (coo), green parakeets that fly between the trees (squawk), a kingfisher that dives into the stream and returns to its perch.
+- **Farm**: hens and a rooster by the cow shed (pecking, clucking, scattering from Teo; the rooster crows at dawn); a cow with a bell, her calf and two goats grazing the pasture, mooing and bleating, lying down at dusk.
+- **Small life**: butterflies in six colours that rest on flowers and flutter off; bees with a soft buzz; moths circling lamps at night; geckos on the walls by the lamps (with their clicks); bats at dusk; an owl in the banyan at night; frogs along the stream in the monsoon that hop away; snails after rain; an ant trail by the kitchen.
+- **Palm squirrels** race up and down the banyan and a tree near the house, forage on the ground and dash back up when someone comes.
+- Day, night, rain and season decide who is out; Teo chases birds, hens and squirrels; the auto director sometimes cuts to wildlife; new episode "Morning on the farm"; Menu → 🐾 Creatures: off / few / lots (Lite quality uses fewer).
