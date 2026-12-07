@@ -271,3 +271,10 @@ The starting point: one painterly room.
 - **Breaking**: glass, plates, cups, vases, clay pots and coconuts crack on a medium knock and shatter into pieces on a hard one (coconuts split in two); Reset restores everything; Menu switch to turn breaking off.
 - **Holding**: buckets, cans, kettles, baskets and lanterns are held by the handle and swing; heavy things slow Leo; heavy furniture can be dragged; a ghost shows where a carried thing will land; hold T to see the throw arc; shaking a jar or can rattles.
 - **Bike** coasts and keeps momentum, rolls faster downhill and leans into turns.
+
+## v16.0 — Leo and Teo
+- **Leo** now matches the design sheet: 12, medium-to-deep brown skin, black curly hair with a few brown streaks, clean face (no goggles, bandage or freckles), loose olive tee, khaki shorts and rubber sandals.
+- **Teo**, Leo's young golden retriever: golden coat, cream chest, floppy ears, feathered tail, red collar with a gold paw charm; walk, trot and run gaits, sit, lie down, sleep, sniff, head tilt, tail wag by mood, shake, hop.
+- **Teo's behaviour**: follows the path Leo walked (doors, furniture, stairs), keeps a little behind, sits when Leo stops and lies down after a while, sniffs around, catches up when far, sleeps in his dog bed at night, splashes in the stream and shakes off, nudges small things he runs into.
+- **Playing**: throw a ball and Teo fetches it and drops it at Leo's feet; give him the bone to chew; treats (laddoo or idli) earn a trick — sit, paw or roll over; click him to pet him; Q calls him, Shift+Q makes him stay; on phones the 🐕 button and the Use label ("Pet Teo", "Give Teo the bone").
+- **Filming**: the auto director adds Leo-and-Teo two-shots and Teo close-ups; three new episodes (Fetch in the courtyard, Teo's nap, Evening walk to the banyan); Teo reacts to Leo's emotes (cheer, wave, laugh, sit).

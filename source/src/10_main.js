@@ -567,7 +567,7 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); physTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
+  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); physTick(dt); if (camMode === 'walk' || TEO.inited) teoTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }
