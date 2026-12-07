@@ -76,7 +76,7 @@ function teoTick(dt) {
     case 'dig': { TEO.ph += dt * 20; if (TEO.t > 2.2) { const o = TEO.digObj; if (TEO.digUp) { if (o) { o.hidden = false; o.body.collisionFilterMask = o.buriedMask || 127; o.body.position.set(TEO.p[0], TEO.p[1] + 0.2, TEO.p[2]); o.body.wakeUp(); toast('🦴 Teo dug up his bone!', 1300); } TEO.buried = null; }
         else if (o) { o.hidden = true; o.buriedMask = TEO.carryMask || 127; o.body.collisionFilterMask = 0; TEO.carry = null; TEO.buried = { o, p: TEO.p.slice(), t: performance.now() }; toast('🦴 Teo buried his bone in the garden', 1400); }
         TEO.digObj = null; TEO.digUp = false; teoSet('follow'); } break; }
-    case 'eat': { const bw = TEO_BOWLS[TEO.bowl]; if (teoMoveTo(dt, bw, 1.6) < 0.45) { TEO.spd = 0; teoFace(dt, vadd(bw, [Math.sin(TEO.yaw) * 2, 0, -Math.cos(TEO.yaw) * 2])); TEO.eatT = (TEO.eatT || 0) + dt; if (TEO.eatT > 4) { TEO.eatT = 0; TEO.fed = performance.now(); toast(TEO.bowl ? '💧 Teo had a drink' : '🍖 Teo ate his food', 1000); teoSet('follow'); } } if (TEO.t > 20) teoSet('follow'); break; }
+    case 'eat': { const bw = TEO_BOWLS[TEO.bowl | 0]; if (teoMoveTo(dt, bw, 1.6) < 0.45) { TEO.spd = 0; teoFace(dt, vadd(bw, [Math.sin(TEO.yaw) * 2, 0, -Math.cos(TEO.yaw) * 2])); TEO.eatT = (TEO.eatT || 0) + dt; if (TEO.eatT > 4) { TEO.eatT = 0; TEO.fed = performance.now(); toast(TEO.bowl ? '💧 Teo had a drink' : '🍖 Teo ate his food', 1000); teoSet('follow'); } } if (TEO.t > 20) teoSet('follow'); break; }
     case 'scared': { const tgt = vadd(P, [0.5, 0, 0.3]); teoMoveTo(dt, tgt, 3); teoFace(dt, P); if (Math.random() < dt * 0.4) teoWhine(); if (!teoStorm()) teoSet('follow', '🐕 Teo calms down'); break; }
     case 'stretch': case 'scratch': case 'rollgrass': case 'yawn': { TEO.spd *= 0.8; if (TEO.t > (TEO.st === 'rollgrass' ? 2.6 : 1.6)) teoSet('sit'); break; }
     case 'trick': { teoFace(dt, P); if (TEO.t > 2.2) { TEO.trick = null; teoSet('sit'); } break; }
@@ -115,7 +115,9 @@ function teoDrop() { const o = TEO.carry; if (!o) return; o.body.collisionFilter
 function teoPush(dt) { if (TEO.spd < 0.6) return; for (const o of objs) { const b = o.body; if (b.type !== Body.DYNAMIC || o.hidden || !o.small || b.mass > 3 || o === TEO.carry || (grab && grab.o === o)) continue; const p = b.position, dx = p.x - TEO.p[0], dz = p.z - TEO.p[2], d = Math.hypot(dx, dz);
   if (d > 0.42 || p.y > TEO.p[1] + 0.6 || p.y < TEO.p[1] - 0.1) continue; b.wakeUp(); b.velocity.x += dx / (d || 1) * TEO.spd * 0.5; b.velocity.z += dz / (d || 1) * TEO.spd * 0.5; } }
 // ---- interactions: call, stay, pet, treats ----
-function teoCall() { TEO.stay = false; if (TEO.st === 'sleep' || TEO.st === 'lie' || TEO.st === 'sit') teoSet('follow'); TEO.mood = 1; teoBark(2, 0.7); toast('🐕 "Teo, come!"', 900); }
+function teoCall() { TEO.stay = false; const st = TEO.st; // "come!" interrupts anything except a fetch in progress, a trick or digging
+  if (st === 'chew' && TEO.carry) teoDrop(); if (st === 'eat') TEO.eatT = 0;
+  if (!['fetch', 'return', 'trick', 'dig'].includes(st)) teoSet('follow'); TEO.idle = 0; TEO.mood = 1; teoBark(2, 0.7); toast('🐕 "Teo, come!"', 900); }
 function teoStay() { TEO.stay = !TEO.stay; toast(TEO.stay ? '🐕 "Stay, Teo." He sits and waits.' : '🐕 "Okay, come on!"', 1300); if (!TEO.stay) teoCall(); }
 const FOOD = /laddoo|idli|bone/;
 function teoPet() { const food = grab && grab.carry && FOOD.test(grab.o.name) ? grab.o : null;

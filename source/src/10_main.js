@@ -567,7 +567,8 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); physTick(dt); if (camMode === 'walk' || TEO.inited) teoTick(dt); crTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
+  // each add-on runs guarded: one glitch can never freeze the whole game
+  SAFE(emoteTick, dt); SAFE(tpUpdate, dt); SAFE(adPost, dt); SAFE(ambTick, dt); SAFE(physTick, dt); if (camMode === 'walk' || TEO.inited) SAFE(teoTick, dt, teoHeal); SAFE(crTick, dt); SAFE(dayTick, dt); SAFE(filmUiTick); SAFE(touchTick, dt); SAFE(tierTick, dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }
@@ -632,13 +633,15 @@ function update(dt, time) {
   sndUpdate(dt, L.rain, windNow, L.night); sndPlaces(dt); if ((frameN & 7) === 5) drawMap();
   if (recorder) { const s = (performance.now() - recStart) / 1000; $('recT').textContent = s.toFixed(1); if (s >= S.dur) recorder.stop(); }
 }
+const SAFE_ERR = {}; function SAFE(f, a, heal) { try { f(a); } catch (e) { const k = f.name || 'hook'; SAFE_ERR[k] = (SAFE_ERR[k] || 0) + 1; if (SAFE_ERR[k] <= 3) console.error('[' + k + ']', e); if (heal) try { heal(); } catch (e2) { } } }
+function teoHeal() { if (TEO.carry) try { teoDrop(); } catch (e) { TEO.carry = null; } TEO.st = 'follow'; TEO.t = 0; TEO.target = null; }
 function frame(now) {
-  if (CINE.busy) { last = now; requestAnimationFrame(frame); return; }
-  if (S.cap30 && !CINE.busy && now - last < 30) { requestAnimationFrame(frame); return; }
+  requestAnimationFrame(frame); // queue the next frame first, so an error can never stop the loop
+  if (CINE.busy) { last = now; return; }
+  if (S.cap30 && !CINE.busy && now - last < 30) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now; tSim += dt;
   const u0 = performance.now(); update(dt, tSim); const u1 = performance.now(); resize(); gpuPoll(); const gb = gpuBegin(); render(tSim); gpuEnd(gb); paintCapture(); filmCapture(); const u2 = performance.now(); PERF.upd = (PERF.upd || 0) * 0.9 + (u1 - u0) * 0.1; PERF.ren = (PERF.ren || 0) * 0.9 + (u2 - u1) * 0.1; perfFrame(Math.min(250, now - (frame.prev || now))); frame.prev = now;
   if (snapReq) { snapReq = false; canvas.toBlob(b => saveFile(b, `leos-room-${S.aspect.replace(':', 'x')}-${S.res}p.png`), 'image/png'); recRes = null; resize(); }
-  requestAnimationFrame(frame);
 }
 
 // ---- start ----

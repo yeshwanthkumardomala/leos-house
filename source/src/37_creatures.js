@@ -216,7 +216,7 @@ EXTRA_DRAW.push((prog, shadow) => {
     if (far(p, 40)) continue; drawMesh(prog, SQRL, root); }
 });
 // ---- Teo chasing (an extra state for 36_teo) and director shots of creatures ----
-{ const tt = teoTick; teoTick = dt => { if (TEO.st === 'chaseC') { TEO.t += dt; const d = teoMoveTo(dt, TEO.chaseP, 4.6); if (d < 0.6 || TEO.t > 3.5) { teoSet('sit'); TEO.idle = 1; TEO.mood = 1; } return; } tt(dt); }; }
+{ const tt = teoTick; teoTick = dt => { if (TEO.st === 'chaseC') { TEO.t += dt; if (!TEO.chaseP) { teoSet('sit'); return; } const d = teoMoveTo(dt, TEO.chaseP, 4.6); if (d < 0.6 || TEO.t > 3.5) { teoSet('sit'); TEO.idle = 1; TEO.mood = 1; } return; } tt(dt); }; }
 function crSpots() { if (!CRT) return []; const T = CRT, out = []; for (const F of T.flocks) for (const b of F.m) if (b.st === 'ground') out.push(b.p); for (const c of T.hens) out.push(c.p); for (const a of T.herd) out.push(a.p); for (const b of T.perched) if (b.st === 'perch') out.push(b.p); if (T.king) out.push(T.king.p); return out; }
 { const ap = adPick; adPick = () => { const near = crSpots().filter(p => Math.hypot(p[0] - PL.p[0], p[2] - PL.p[2]) < 14); if (near.length && Math.random() < 0.18) { AD.crit = near[Math.floor(Math.random() * near.length)]; return 'critter'; } return ap(); }; }
 { const ap = adPost; adPost = dt => { ap(dt); if (!AD.on || AD.shot !== 'critter' || !AD.crit || camMode !== 'walk') return; const c = vadd(AD.crit, [0, 0.15, 0]), dir = vnorm(vsub(PL.p, c)); let want = vadd(c, vadd(vsc([dir[0], 0, dir[2]], 1.6), [-dir[2] * 0.6 * AD.side, 0.35, dir[0] * 0.6 * AD.side])); want = adClamp(c, want);

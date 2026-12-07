@@ -296,3 +296,8 @@ The starting point: one painterly room.
 - **Small life**: butterflies in six colours that rest on flowers and flutter off; bees with a soft buzz; moths circling lamps at night; geckos on the walls by the lamps (with their clicks); bats at dusk; an owl in the banyan at night; frogs along the stream in the monsoon that hop away; snails after rain; an ant trail by the kitchen.
 - **Palm squirrels** race up and down the banyan and a tree near the house, forage on the ground and dash back up when someone comes.
 - Day, night, rain and season decide who is out; Teo chases birds, hens and squirrels; the auto director sometimes cuts to wildlife; new episode "Morning on the farm"; Menu → 🐾 Creatures: off / few / lots (Lite quality uses fewer).
+
+## v17.1 — Full retest fixes
+- "Teo, come!" (Q, Menu or 🐕 button) now works whatever Teo is doing: he stops chasing his tail, zooming, scratching, rolling, eating or chasing birds and comes to Leo; if he was chewing a toy he drops it first. A fetch, a trick or digging still finishes first.
+- The game can no longer freeze from a single glitch: each add-on (Teo, creatures, director, emotes, physics, ambience, touch controls) runs guarded, and Teo resets himself to following Leo if anything goes wrong.
+- Checked again from scratch: loading, walking, jumping, third person, carrying, throwing, breaking, doors, Build, the well → can → garden loop, bike, swing, auto director, episodes, recording (Esc stops), Teo, creatures, menu switches, Lite quality and the phone controls.

@@ -5110,7 +5110,8 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); physTick(dt); if (camMode === 'walk' || TEO.inited) teoTick(dt); crTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
+  // each add-on runs guarded: one glitch can never freeze the whole game
+  SAFE(emoteTick, dt); SAFE(tpUpdate, dt); SAFE(adPost, dt); SAFE(ambTick, dt); SAFE(physTick, dt); if (camMode === 'walk' || TEO.inited) SAFE(teoTick, dt, teoHeal); SAFE(crTick, dt); SAFE(dayTick, dt); SAFE(filmUiTick); SAFE(touchTick, dt); SAFE(tierTick, dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }
@@ -5175,13 +5176,15 @@ function update(dt, time) {
   sndUpdate(dt, L.rain, windNow, L.night); sndPlaces(dt); if ((frameN & 7) === 5) drawMap();
   if (recorder) { const s = (performance.now() - recStart) / 1000; $('recT').textContent = s.toFixed(1); if (s >= S.dur) recorder.stop(); }
 }
+const SAFE_ERR = {}; function SAFE(f, a, heal) { try { f(a); } catch (e) { const k = f.name || 'hook'; SAFE_ERR[k] = (SAFE_ERR[k] || 0) + 1; if (SAFE_ERR[k] <= 3) console.error('[' + k + ']', e); if (heal) try { heal(); } catch (e2) { } } }
+function teoHeal() { if (TEO.carry) try { teoDrop(); } catch (e) { TEO.carry = null; } TEO.st = 'follow'; TEO.t = 0; TEO.target = null; }
 function frame(now) {
-  if (CINE.busy) { last = now; requestAnimationFrame(frame); return; }
-  if (S.cap30 && !CINE.busy && now - last < 30) { requestAnimationFrame(frame); return; }
+  requestAnimationFrame(frame); // queue the next frame first, so an error can never stop the loop
+  if (CINE.busy) { last = now; return; }
+  if (S.cap30 && !CINE.busy && now - last < 30) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now; tSim += dt;
   const u0 = performance.now(); update(dt, tSim); const u1 = performance.now(); resize(); gpuPoll(); const gb = gpuBegin(); render(tSim); gpuEnd(gb); paintCapture(); filmCapture(); const u2 = performance.now(); PERF.upd = (PERF.upd || 0) * 0.9 + (u1 - u0) * 0.1; PERF.ren = (PERF.ren || 0) * 0.9 + (u2 - u1) * 0.1; perfFrame(Math.min(250, now - (frame.prev || now))); frame.prev = now;
   if (snapReq) { snapReq = false; canvas.toBlob(b => saveFile(b, `leos-room-${S.aspect.replace(':', 'x')}-${S.res}p.png`), 'image/png'); recRes = null; resize(); }
-  requestAnimationFrame(frame);
 }
 
 // ---- start ----
@@ -7975,7 +7978,7 @@ function teoTick(dt) {
     case 'dig': { TEO.ph += dt * 20; if (TEO.t > 2.2) { const o = TEO.digObj; if (TEO.digUp) { if (o) { o.hidden = false; o.body.collisionFilterMask = o.buriedMask || 127; o.body.position.set(TEO.p[0], TEO.p[1] + 0.2, TEO.p[2]); o.body.wakeUp(); toast('🦴 Teo dug up his bone!', 1300); } TEO.buried = null; }
         else if (o) { o.hidden = true; o.buriedMask = TEO.carryMask || 127; o.body.collisionFilterMask = 0; TEO.carry = null; TEO.buried = { o, p: TEO.p.slice(), t: performance.now() }; toast('🦴 Teo buried his bone in the garden', 1400); }
         TEO.digObj = null; TEO.digUp = false; teoSet('follow'); } break; }
-    case 'eat': { const bw = TEO_BOWLS[TEO.bowl]; if (teoMoveTo(dt, bw, 1.6) < 0.45) { TEO.spd = 0; teoFace(dt, vadd(bw, [Math.sin(TEO.yaw) * 2, 0, -Math.cos(TEO.yaw) * 2])); TEO.eatT = (TEO.eatT || 0) + dt; if (TEO.eatT > 4) { TEO.eatT = 0; TEO.fed = performance.now(); toast(TEO.bowl ? '💧 Teo had a drink' : '🍖 Teo ate his food', 1000); teoSet('follow'); } } if (TEO.t > 20) teoSet('follow'); break; }
+    case 'eat': { const bw = TEO_BOWLS[TEO.bowl | 0]; if (teoMoveTo(dt, bw, 1.6) < 0.45) { TEO.spd = 0; teoFace(dt, vadd(bw, [Math.sin(TEO.yaw) * 2, 0, -Math.cos(TEO.yaw) * 2])); TEO.eatT = (TEO.eatT || 0) + dt; if (TEO.eatT > 4) { TEO.eatT = 0; TEO.fed = performance.now(); toast(TEO.bowl ? '💧 Teo had a drink' : '🍖 Teo ate his food', 1000); teoSet('follow'); } } if (TEO.t > 20) teoSet('follow'); break; }
     case 'scared': { const tgt = vadd(P, [0.5, 0, 0.3]); teoMoveTo(dt, tgt, 3); teoFace(dt, P); if (Math.random() < dt * 0.4) teoWhine(); if (!teoStorm()) teoSet('follow', '🐕 Teo calms down'); break; }
     case 'stretch': case 'scratch': case 'rollgrass': case 'yawn': { TEO.spd *= 0.8; if (TEO.t > (TEO.st === 'rollgrass' ? 2.6 : 1.6)) teoSet('sit'); break; }
     case 'trick': { teoFace(dt, P); if (TEO.t > 2.2) { TEO.trick = null; teoSet('sit'); } break; }
@@ -8014,7 +8017,9 @@ function teoDrop() { const o = TEO.carry; if (!o) return; o.body.collisionFilter
 function teoPush(dt) { if (TEO.spd < 0.6) return; for (const o of objs) { const b = o.body; if (b.type !== Body.DYNAMIC || o.hidden || !o.small || b.mass > 3 || o === TEO.carry || (grab && grab.o === o)) continue; const p = b.position, dx = p.x - TEO.p[0], dz = p.z - TEO.p[2], d = Math.hypot(dx, dz);
   if (d > 0.42 || p.y > TEO.p[1] + 0.6 || p.y < TEO.p[1] - 0.1) continue; b.wakeUp(); b.velocity.x += dx / (d || 1) * TEO.spd * 0.5; b.velocity.z += dz / (d || 1) * TEO.spd * 0.5; } }
 // ---- interactions: call, stay, pet, treats ----
-function teoCall() { TEO.stay = false; if (TEO.st === 'sleep' || TEO.st === 'lie' || TEO.st === 'sit') teoSet('follow'); TEO.mood = 1; teoBark(2, 0.7); toast('🐕 "Teo, come!"', 900); }
+function teoCall() { TEO.stay = false; const st = TEO.st; // "come!" interrupts anything except a fetch in progress, a trick or digging
+  if (st === 'chew' && TEO.carry) teoDrop(); if (st === 'eat') TEO.eatT = 0;
+  if (!['fetch', 'return', 'trick', 'dig'].includes(st)) teoSet('follow'); TEO.idle = 0; TEO.mood = 1; teoBark(2, 0.7); toast('🐕 "Teo, come!"', 900); }
 function teoStay() { TEO.stay = !TEO.stay; toast(TEO.stay ? '🐕 "Stay, Teo." He sits and waits.' : '🐕 "Okay, come on!"', 1300); if (!TEO.stay) teoCall(); }
 const FOOD = /laddoo|idli|bone/;
 function teoPet() { const food = grab && grab.carry && FOOD.test(grab.o.name) ? grab.o : null;
@@ -8297,7 +8302,7 @@ EXTRA_DRAW.push((prog, shadow) => {
     if (far(p, 40)) continue; drawMesh(prog, SQRL, root); }
 });
 // ---- Teo chasing (an extra state for 36_teo) and director shots of creatures ----
-{ const tt = teoTick; teoTick = dt => { if (TEO.st === 'chaseC') { TEO.t += dt; const d = teoMoveTo(dt, TEO.chaseP, 4.6); if (d < 0.6 || TEO.t > 3.5) { teoSet('sit'); TEO.idle = 1; TEO.mood = 1; } return; } tt(dt); }; }
+{ const tt = teoTick; teoTick = dt => { if (TEO.st === 'chaseC') { TEO.t += dt; if (!TEO.chaseP) { teoSet('sit'); return; } const d = teoMoveTo(dt, TEO.chaseP, 4.6); if (d < 0.6 || TEO.t > 3.5) { teoSet('sit'); TEO.idle = 1; TEO.mood = 1; } return; } tt(dt); }; }
 function crSpots() { if (!CRT) return []; const T = CRT, out = []; for (const F of T.flocks) for (const b of F.m) if (b.st === 'ground') out.push(b.p); for (const c of T.hens) out.push(c.p); for (const a of T.herd) out.push(a.p); for (const b of T.perched) if (b.st === 'perch') out.push(b.p); if (T.king) out.push(T.king.p); return out; }
 { const ap = adPick; adPick = () => { const near = crSpots().filter(p => Math.hypot(p[0] - PL.p[0], p[2] - PL.p[2]) < 14); if (near.length && Math.random() < 0.18) { AD.crit = near[Math.floor(Math.random() * near.length)]; return 'critter'; } return ap(); }; }
 { const ap = adPost; adPost = dt => { ap(dt); if (!AD.on || AD.shot !== 'critter' || !AD.crit || camMode !== 'walk') return; const c = vadd(AD.crit, [0, 0.15, 0]), dir = vnorm(vsub(PL.p, c)); let want = vadd(c, vadd(vsc([dir[0], 0, dir[2]], 1.6), [-dir[2] * 0.6 * AD.side, 0.35, dir[0] * 0.6 * AD.side])); want = adClamp(c, want);
