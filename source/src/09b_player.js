@@ -50,8 +50,12 @@ function roofBlocks(p) { return underRoof(p[0], p[2]) && p[1] > FL[1] + 0.5 && r
 function walkUpdate(dt, fx, fz, jump, run, crouch) {
   { const wantH = crouch ? 1.1 : 1.72; if (wantH > PL.h) { let c = ceilingAt(PL.p); if (underRoof(PL.p[0], PL.p[2]) && PL.p[1] > FL[1] + 0.5) c = Math.min(c, roofH(PL.p[0], PL.p[2]) - 0.08); if (PL.p[1] + wantH < c) PL.h = wantH; } else PL.h = wantH;
     PL.eyeH = PL.h < 1.5 ? 0.98 : 1.55; }
-  const sp = S.speed * (run ? 2.1 : 1) * (PL.h < 1.5 ? 0.5 : 1) * (PL.slow || 1), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
-  const vx = (sy * fz + cy * fx) * sp, vz = (-cy * fz + sy * fx) * sp, wasGround = PL.ground;
+  // smooth speed-up / slow-down, slope feel, air steering, wading (MOVE in 35_physics.js)
+  const sp = S.speed * (run ? 2.1 : 1) * (PL.h < 1.5 ? 0.5 : 1) * (PL.slow || 1) * moveSlope(fx, fz) * (MOVE.wade ? 0.6 : 1) * (MOVE.carryK || 1), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
+  const tx = (sy * fz + cy * fx) * sp, tz = (-cy * fz + sy * fx) * sp, wasGround = PL.ground;
+  const want = Math.hypot(tx, tz), rate = !PL.ground ? MOVE.air : want > Math.hypot(MOVE.vx, MOVE.vz) ? MOVE.acc * (PL.accK || 1) : MOVE.dec * (PL.accK || 1), kk = 1 - Math.exp(-dt * rate);
+  MOVE.vx += (tx - MOVE.vx) * kk; MOVE.vz += (tz - MOVE.vz) * kk; if (Math.hypot(MOVE.vx, MOVE.vz) < 0.02 && !want) MOVE.vx = MOVE.vz = 0;
+  const vx = MOVE.vx, vz = MOVE.vz;
   const n = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / 0.06));
   for (let i = 0; i < n; i++) {
     const ox = PL.p[0], oz = PL.p[2];
@@ -64,13 +68,19 @@ function walkUpdate(dt, fx, fz, jump, run, crouch) {
   if (wasGround && PL.vy <= 0 && PL.p[1] - g < 0.42 && PL.p[1] > g) { PL.p[1] = g; } // stick to stairs going down
   if (PL.p[1] > g + 0.001) { PL.vy -= SIM.g * dt; if (SIM.g < 0.5) PL.vy *= Math.exp(-dt * 0.8); PL.p[1] += PL.vy * dt; if (PL.p[1] <= g) { PL.p[1] = g; PL.vy = 0; PL.ground = true; } else PL.ground = false; }
   else { PL.ground = true; PL.vy = 0; }
-  if (jump && PL.ground) { PL.vy = 4.0; PL.p[1] += 0.02; PL.ground = false; }
+  // jumps: a short grace after leaving an edge, a buffered press before landing, tap = hop, hold = higher
+  if (PL.ground) MOVE.coyote = 0.12; else MOVE.coyote -= dt; if (jump && !MOVE.jHeld) MOVE.buf = 0.14; else MOVE.buf -= dt;
+  if (MOVE.buf > 0 && MOVE.coyote > 0 && !MOVE.inJump) { PL.vy = 4.6; PL.p[1] += 0.02; PL.ground = false; MOVE.coyote = 0; MOVE.buf = 0; MOVE.inJump = true; MOVE.cut = false; }
+  if (MOVE.inJump && !jump && PL.vy > 1 && !MOVE.cut) { PL.vy *= 0.55; MOVE.cut = true; } MOVE.jHeld = jump;
+  if (!wasGround && PL.ground) { MOVE.inJump = false; const fall = -MOVE.lastVy; if (fall > 2.5) { MOVE.dip = Math.min(0.32, fall * 0.035); stepSound(Math.min(1.6, fall * 0.25)); if (fall > 7.5) { MOVE.stumble = 0.5; toast('Oof!', 700); } } }
+  MOVE.lastVy = PL.vy;
   let ceil = ceilingAt(PL.p); if (underRoof(PL.p[0], PL.p[2]) && PL.p[1] > FL[1] + 0.5) ceil = Math.min(ceil, roofH(PL.p[0], PL.p[2]) - 0.08);
   if (PL.p[1] + PL.h > ceil) { PL.p[1] = Math.max(g, ceil - PL.h); if (PL.vy > 0) PL.vy = 0; }
   PL.p[0] = clamp(PL.p[0], -1200, 1200); PL.p[2] = clamp(PL.p[2], -1200, 1200);
   if (PL.p[1] < TH(PL.p[0], PL.p[2]) - 5) walkTo([0, 2, 12]);
   PL.eye = Math.min(lerp(PL.eye, PL.p[1] + PL.eyeH, 1 - Math.exp(-dt * 16)), ceil - 0.12);
-  cam.pos = [PL.p[0], PL.eye, PL.p[2]];
+  moveFeel(dt, vx, vz, wasGround);
+  cam.pos = [PL.p[0], PL.eye - MOVE.dip + MOVE.bob, PL.p[2]];
 }
 function whereAmI(p) {
   const lvl = p[1] > FL[2] - 0.3 && p[2] < -GR + 0.1 ? 2 : p[1] > FL[1] - 0.3 ? 1 : 0, FLOORS = ['Ground floor', 'First floor', 'Attic'];

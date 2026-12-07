@@ -61,6 +61,7 @@ function leoPose() {
   P.sh[0].rx = -Math.sin(ph) * 0.5 * a + 0.05; P.sh[1].rx = Math.sin(ph) * 0.5 * a + 0.05; P.el = [0.2 + 0.4 * a, 0.2 + 0.4 * a];
   P.base[1] += Math.abs(Math.sin(ph)) * 0.035 * a; P.lean = 0.08 * a * a;
   if (a < 0.05) { P.headY = Math.sin(t * 0.37) * 0.35 * Math.max(0, Math.sin(t * 0.13)); P.headX = Math.sin(t * 0.21) * 0.08; P.base[1] += Math.sin(t * 1.6) * 0.004; }
+  if (MOVE.dip > 0.02) { P.base[1] -= MOVE.dip * 0.5; P.kn = [P.kn[0] + MOVE.dip * 3, P.kn[1] + MOVE.dip * 3]; P.tx = [P.tx[0] + MOVE.dip * 1.5, P.tx[1] + MOVE.dip * 1.5]; } // landing squash
   if (!PL.ground && TP.air > 0.08) { P.tx = [0.6, 0.25]; P.kn = [1.1, 0.7]; P.sh[0].rx = P.sh[1].rx = 0.9; P.sh[0].rz = 0.35; P.sh[1].rz = -0.35; P.el = [0.5, 0.5]; }
   if (PL.h < 1.5) { P.hip = 0.48; P.tx = [1.3 + P.tx[0] * 0.4, 1.3 + P.tx[1] * 0.4]; P.kn = [2.0, 2.0]; P.lean = 0.45; }
   const f = TRAVEL.fn;

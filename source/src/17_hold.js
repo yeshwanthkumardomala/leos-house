@@ -30,7 +30,7 @@ function holdServo() {
   const qu = new CQ().setFromEuler(HOLD.uPitch, HOLD.uYaw, 0), qT = qYawOf().mult(qu).mult(HOLD.qRel);
   let qe = qT.mult(b.quaternion.inverse()); if (qe.w < 0) { qe.x = -qe.x; qe.y = -qe.y; qe.z = -qe.z; qe.w = -qe.w; }
   const s = Math.sqrt(qe.x * qe.x + qe.y * qe.y + qe.z * qe.z); if (s < 1e-5) return;
-  const ang = 2 * Math.atan2(s, qe.w), K = 14 / (1 + b.mass / 3), av = b.angularVelocity, k = 0.35;
+  const ang = 2 * Math.atan2(s, qe.w), K = 14 / (1 + b.mass / 3) * (HOLD.hangK || 1), av = b.angularVelocity, k = 0.35;
   av.x += ((qe.x / s) * ang * K - av.x) * k; av.y += ((qe.y / s) * ang * K - av.y) * k; av.z += ((qe.z / s) * ang * K - av.z) * k;
 }
 function holdUpdate(dt) {

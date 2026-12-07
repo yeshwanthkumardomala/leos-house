@@ -614,7 +614,7 @@ function buildMesh(gl, gb) {
   return { vao, count: idx.length, min: mn, max: mx, pos, idx };
 }
 
-;await __Y(2.1, "…");
+;await __Y(2.0, "…");
 // ===== 02_shaders.js =====
 // ---------- shaders ----------
 const GLSL_NOISE = `
@@ -655,7 +655,7 @@ precision highp float;precision highp sampler2DShadow;
 in vec3 vW,vN,vC;in vec2 vU;in float vM;in vec4 vL;in float vLZ;in vec3 vO,vON;out vec4 o;uniform sampler2D uDet,uBoard,uKolam,uPaintTex;uniform vec4 uKolamR;uniform float uDetail;uniform vec3 uWallO,uWallI,uRoofT;
 uniform sampler2DShadow uShadow;uniform float uOff,uSeason,uLogK;uniform vec4 uTint;uniform float uCut,uPaint,uHi,uSmSize,uLExt,uTime,uWind,uDap,uNight,uRain,uFog,uSkyExp,uLampFl;
 uniform vec3 uSun,uSunC,uSky,uAmb,uCam;uniform vec3 uLampP[6],uLampC[6];
-uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint,uShHue,uLitHue,uRimC;uniform float uToon,uShTintK,uRim,uArc;uniform vec3 uSplash[4];uniform vec4 uPond;
+uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint,uShHue,uLitHue,uRimC;uniform float uToon,uShTintK,uRim,uArc,uGhost;uniform vec3 uSplash[4];uniform vec4 uPond;
 ${GLSL_NOISE}${GLSL_FIELD}
 vec3 sky(vec3 p){
  vec2 q=vec2(p.x,p.y);float t=uTime;
@@ -917,6 +917,7 @@ void main(){
   col=mix(col,vec3(0.78,0.82,0.8)*(uSkyExp*0.35+uSunC.g*0.08*sh),clamp(foam,0.,1.)*0.7);}
  col=atmos(col,vW);
  col+=uHi*vec3(0.5,0.34,0.1)*(0.15+fres*1.5);
+ if(uGhost>0.5){if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;col=mix(col,vec3(1.,.8,.45)*1.3,.5);}   // placing preview: see-through ghost
  o=vec4(col,1.);
 }`.replace('if(m==18)col+=c18(alb);', 'if(m==18)col+=alb*lampC*0.35/(1.+dl*dl*4.);');
 
@@ -1776,7 +1777,7 @@ function buildBackdrop() { // sky cylinder, drawn around the camera
   const g = new GB(); g.cyl(0, -700, 0, 1700, 1800, 48, [1, 1, 1], M.SKY, { exact: true, caps: true, keepSeg: true }); return g;
 }
 
-;await __Y(11.4, "Shaping the hills…");
+;await __Y(11.3, "Shaping the hills…");
 // ===== 04a_terrain.js =====
 // ---------- the hill: Leo's house sits alone on the flat top of a rounded Western Ghats hill ----------
 // Plateau (house + plot) x −24…24, z −22…20 at y = −0.6. Slopes fall away on every side to a valley ~320 m out,
@@ -1862,7 +1863,7 @@ const terrainUp = (x, z) => TH(x, z) + 0.0; // placement helper
 // a point on the contour line at (wobbled) distance dd, in direction a from the house
 function pointAt(a, dd) { let lo = 0, hi = 900; const c = Math.cos(a), s = Math.sin(a); for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ddOf(c * m, s * m) < dd) lo = m; else hi = m; } return [c * lo, s * lo]; }
 
-;await __Y(12.4, "Planting the banyan and the garden…");
+;await __Y(12.3, "Planting the banyan and the garden…");
 // ===== 04b_grounds.js =====
 // ---------- the grounds: a 40 × 32 m plot round the house, then the stream, the forest and the Ghats beyond ----------
 // Plot x −20…20 (west…east), z −17…15 (back…front). Ground level y = −0.6.
@@ -2332,7 +2333,7 @@ function buildGrounds() {
 }
 const GROUNDS_GB = buildGrounds();
 
-;await __Y(26.9, "Making the furniture…");
+;await __Y(26.6, "Making the furniture…");
 // ===== 05_props.js =====
 // ---------- furniture & props (each one a movable object) ----------
 // local frame: origin at the object's floor/base centre; "front" faces local +z (wall items: back against z=0)
@@ -2730,7 +2731,7 @@ const PHYS = {
 };
 for (const d of OBJ_DEFS) { if (!d.phys && PHYS[d.name]) d.phys = PHYS[d.name]; }
 
-;await __Y(28.0, "Making the furniture…");
+;await __Y(27.6, "Making the furniture…");
 // ===== 05b_houseprops.js =====
 // ---------- house-wide movable things (world coordinates) ----------
 function doorLeaf(g, W, H, dark) {
@@ -2851,7 +2852,7 @@ def('swing', 'Swing', 'floor', [-4.05, 0.5, -0.6], 0, g => {
   for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; g.box(Math.cos(a) * 0.08, 0.08, Math.sin(a) * 0.08, 0.006, 0.12, 0.006, C.brass, M.METAL, { rz: Math.cos(a) * 0.5, rx: -Math.sin(a) * 0.5 }); }
 }, { world: true, small: true, lamp: [0, 0.08, 0], phys: { mass: 1.5, shapes: [SB(0, 0.0, 0, 0.26, 0.14, 0.26)] }, hangOpt: { chain: true, anchor: [x, 2.97, z], pivot: [0, 0.12, 0], len: 0.9 } }));
 
-;await __Y(29.0, "Making the furniture…");
+;await __Y(28.7, "Making the furniture…");
 // ===== 05c_rooms.js =====
 // ---------- furnishing every room (world coordinates; real sizes) ----------
 // Front of each piece is local +z. Against the north wall ry=0, south wall ry=PI, west wall ry=PI/2, east wall ry=-PI/2.
@@ -3195,7 +3196,7 @@ const hangPic = (name, label, anchor, ry, W, H, mat, col) => {
 F('cw_table', 'Tea table', [3.9, 0, -2.9], 0, g => tableG(g, 0.6, 0.6, 0.5, WD.R, WD.D), { solid: true, phys: { mass: 8, furn: true, shapes: tableSh(0.6, 0.6, 0.5) }, surfaces: [{ x0: -0.3, x1: 0.3, z0: -0.3, z1: 0.3, y: 0.5 }] });
 F('cw_tea', 'Tea set', [3.9, 0.5, -2.9], 0, g => { g.ell(0, 0.08, 0, 0.08, 0.075, 0.08, BRASS, M.METAL, 12); g.cyl(0.08, 0.06, 0, 0.012, 0.1, 6, BRASS, M.METAL, { rz: -0.9 }); g.cyl(0.18, 0, 0.1, 0.035, 0.06, 10, [0.85, 0.82, 0.75], M.SHEET, { exact: true }); }, { small: true, phys: { mass: 1 } });
 
-;await __Y(30.0, "Making the furniture…");
+;await __Y(29.7, "Making the furniture…");
 // ===== 05d_upper.js =====
 // ---------- first floor and attic furniture ----------
 const Y1 = FL[1], Y2 = FL[2];
@@ -3345,7 +3346,7 @@ function linenStack(g, n, col) { srand(n * 7); for (let i = 0; i < n; i++) g.box
   F('a_basket', 'Basket', [4.3, Y2, -5.6], 0, g => basketG(g, 0.24, 0.3), { small: true, phys: { mass: 1.2, shapes: [SC(0, 0, 0, 0.24, 0.31)] } });
 }
 
-;await __Y(31.1, "Making the furniture…");
+;await __Y(30.7, "Making the furniture…");
 // ===== 05e_outprops.js =====
 // ---------- movable things outside: well bucket, hay, fruit, firewood, stream stones, garden tools ----------
 // The well bucket hangs on its rope from the pulley; tap the crank to lower it into the water or wind it back up.
@@ -3440,7 +3441,7 @@ F('o_stool', 'Milking stool', [17.4, GY + 0.1, -12.1], 0.3, g => stoolG(g, 0.15,
 F('o_broom', 'Coconut broom', [-2.75, GY, -11.95], 0, g => { g.cyl(0, 0.25, 0, 0.035, 0.75, 6, [0.55, 0.42, 0.2], M.STRAW, { r2: 0.015 }); g.cyl(0, 0, 0, 0.08, 0.3, 10, [0.5, 0.4, 0.2], M.STRAW, { r2: 0.035 }); },
   { small: true, phys: { mass: 0.6, shapes: [SC(0, 0, 0, 0.07, 1.0)] }, rz: 0.12 });
 
-;await __Y(32.1, "Making the furniture…");
+;await __Y(31.7, "Making the furniture…");
 // ===== 05f_kitchen.js =====
 // ---------- kitchen things for cooking, and jars with lids that come off ----------
 {
@@ -3519,7 +3520,7 @@ F('o_broom', 'Coconut broom', [-2.75, GY, -11.95], 0, g => { g.cyl(0, 0.25, 0, 0
   F('d_tiffinlid', 'Tiffin lid', [-1.45, 0.87 + 0.21, -HS + 0.15 + 0.23], 0, g => { g.ell(0, 0, 0, 0.076, 0.02, 0.076, STEEL2, M.METAL, 16); g.box(0, 0.05, 0, 0.19, 0.012, 0.02, STEEL2, M.METAL); }, { small: true, phys: { mass: 0.12, shapes: [SB(0, 0.01, 0, 0.15, 0.025, 0.15)] }, lidOf: 'd_tiffin' });
 }
 
-;await __Y(33.1, "Making the furniture…");
+;await __Y(32.7, "Making the furniture…");
 // ===== 05g_making.js =====
 // ---------- things for making: loose paper (crumple, tear), a dustbin, whiteboard markers and a duster ----------
 const BOARD = { lx: -0.9, ly: 1.38, w: 1.1, h: 0.75 };   // whiteboard on Leo's room wall by the door (room-local frame)
@@ -3548,7 +3549,7 @@ def('duster', 'Duster', 'floor', [BOARD.lx + 0.3, BOARD.ly - BOARD.h / 2 - 0.035
   g.box(0, 0.018, 0, 0.13, 0.025, 0.05, [0.55, 0.38, 0.22], M.WOOD, { r: 0.006 }); g.box(0, 0.003, 0, 0.13, 0.01, 0.05, [0.2, 0.2, 0.24], M.RUG, { r: 0.003 });
 }, { small: true, duster: true, phys: { mass: 0.06 } });
 
-;await __Y(34.2, "Hanging the curtains…");
+;await __Y(33.8, "Hanging the curtains…");
 // ===== 06_cloth.js =====
 // ---------- cloth (the bed blanket) ----------
 // physics settings anyone can tune (see the Physics section): real-world values by default
@@ -3660,7 +3661,7 @@ class Cloth {
   centroid() { let x = 0, y = 0, z = 0; for (let i = 0; i < this.n; i++) { x += this.p[i * 3]; y += this.p[i * 3 + 1]; z += this.p[i * 3 + 2]; } return [x / this.n, y / this.n, z / this.n]; }
 }
 
-;await __Y(35.2, "Putting things in their places…");
+;await __Y(34.8, "Putting things in their places…");
 // ===== 07_world.js =====
 // ---------- world: objects, physics, cloth, picking, camera ----------
 const meshRoom = buildMesh(gl, HOUSE_GB), meshGrounds = buildMesh(gl, GROUNDS_GB), meshFar = buildMesh(gl, GROUNDS_FAR_GB), meshTerr = buildMesh(gl, GROUNDS_TERR_GB), meshPond = buildMesh(gl, POND_GB), meshRoof = buildMesh(gl, buildRoof()), meshSky = buildMesh(gl, buildBackdrop());
@@ -4162,7 +4163,7 @@ function updateActive(center) {
   }
 }
 
-;await __Y(42.4, "Growing the grass…");
+;await __Y(42.0, "Growing the grass…");
 // ===== 07c_veg.js =====
 // ---------- vegetation: ground maps (built once) and the instanced draw ----------
 const progVeg = program(VS_VEG, FS_MAIN);
@@ -4261,7 +4262,7 @@ function drawSpray(W, H, time) {
 }
 window.__VEG = VEG; window.__REEDS = REEDS;
 
-;await __Y(43.5, "Lighting the lamps…");
+;await __Y(43.0, "Lighting the lamps…");
 // ===== 08_light.js =====
 // ---------- settings, lighting, rendering, input, UI ----------
 const $ = id => document.getElementById(id);
@@ -4361,7 +4362,7 @@ function arcLight(day, low) {
 }
 
 
-;await __Y(44.5, "Tuning the sounds…");
+;await __Y(44.0, "Tuning the sounds…");
 // ===== 09_audio.js =====
 // ---------- sound, made in code (no files) ----------
 const AUD = { ctx: null, master: null, noise: null, rain: null, wind: null, creak: null, last: new Map() };
@@ -4388,6 +4389,7 @@ function sndHit(v, kind, key) {
   const f = ctx.createBiquadFilter(), g = ctx.createGain(); src.connect(f); f.connect(g); g.connect(AUD.master);
   let dur = 0.08;
   if (kind === 'soft') { f.type = 'lowpass'; f.frequency.value = 220 + v * 60; dur = 0.16; }
+  else if (kind === 'clang') { f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 5; dur = 0.07; tone(520 + Math.random() * 260, vol * 0.3, 0.45 / rate); tone(1310 + Math.random() * 200, vol * 0.12, 0.3 / rate); }
   else if (kind === 'clink') { f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 8; dur = 0.05; tone(1900 + Math.random() * 600, vol * 0.25, 0.3 / rate); tone(4100, vol * 0.1, 0.18 / rate); }
   else { f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 900; f.Q.value = 1.4; dur = 0.06; tone(150 + Math.random() * 160, vol * 0.35, 0.09 / rate); }
   dur /= rate; g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.0008, now + dur); src.start(now, Math.random()); src.stop(now + dur + 0.02);
@@ -4405,7 +4407,7 @@ function sndUpdate(dt, rain, wind, night) {
 }
 function sndCreak(speed) { creakLevel = Math.max(creakLevel, clamp(speed - 0.4, 0, 1.5)); if (AUD.creak) AUD.creak.o.frequency.setTargetAtTime(110 + speed * 40, AUD.ctx.currentTime, 0.05); }
 
-;await __Y(45.6, "Tuning the sounds…");
+;await __Y(45.0, "Tuning the sounds…");
 // ===== 09b_player.js =====
 // ---------- walking: a body with gravity that climbs stairs and is stopped by walls and furniture ----------
 const PL = { p: [0, 0, 0], vy: 0, ground: true, eye: 1.55, r: 0.22, h: 1.72, step: 0.38, eyeH: 1.55 };
@@ -4459,8 +4461,12 @@ function roofBlocks(p) { return underRoof(p[0], p[2]) && p[1] > FL[1] + 0.5 && r
 function walkUpdate(dt, fx, fz, jump, run, crouch) {
   { const wantH = crouch ? 1.1 : 1.72; if (wantH > PL.h) { let c = ceilingAt(PL.p); if (underRoof(PL.p[0], PL.p[2]) && PL.p[1] > FL[1] + 0.5) c = Math.min(c, roofH(PL.p[0], PL.p[2]) - 0.08); if (PL.p[1] + wantH < c) PL.h = wantH; } else PL.h = wantH;
     PL.eyeH = PL.h < 1.5 ? 0.98 : 1.55; }
-  const sp = S.speed * (run ? 2.1 : 1) * (PL.h < 1.5 ? 0.5 : 1) * (PL.slow || 1), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
-  const vx = (sy * fz + cy * fx) * sp, vz = (-cy * fz + sy * fx) * sp, wasGround = PL.ground;
+  // smooth speed-up / slow-down, slope feel, air steering, wading (MOVE in 35_physics.js)
+  const sp = S.speed * (run ? 2.1 : 1) * (PL.h < 1.5 ? 0.5 : 1) * (PL.slow || 1) * moveSlope(fx, fz) * (MOVE.wade ? 0.6 : 1) * (MOVE.carryK || 1), sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw);
+  const tx = (sy * fz + cy * fx) * sp, tz = (-cy * fz + sy * fx) * sp, wasGround = PL.ground;
+  const want = Math.hypot(tx, tz), rate = !PL.ground ? MOVE.air : want > Math.hypot(MOVE.vx, MOVE.vz) ? MOVE.acc * (PL.accK || 1) : MOVE.dec * (PL.accK || 1), kk = 1 - Math.exp(-dt * rate);
+  MOVE.vx += (tx - MOVE.vx) * kk; MOVE.vz += (tz - MOVE.vz) * kk; if (Math.hypot(MOVE.vx, MOVE.vz) < 0.02 && !want) MOVE.vx = MOVE.vz = 0;
+  const vx = MOVE.vx, vz = MOVE.vz;
   const n = Math.max(1, Math.ceil(Math.hypot(vx, vz) * dt / 0.06));
   for (let i = 0; i < n; i++) {
     const ox = PL.p[0], oz = PL.p[2];
@@ -4473,13 +4479,19 @@ function walkUpdate(dt, fx, fz, jump, run, crouch) {
   if (wasGround && PL.vy <= 0 && PL.p[1] - g < 0.42 && PL.p[1] > g) { PL.p[1] = g; } // stick to stairs going down
   if (PL.p[1] > g + 0.001) { PL.vy -= SIM.g * dt; if (SIM.g < 0.5) PL.vy *= Math.exp(-dt * 0.8); PL.p[1] += PL.vy * dt; if (PL.p[1] <= g) { PL.p[1] = g; PL.vy = 0; PL.ground = true; } else PL.ground = false; }
   else { PL.ground = true; PL.vy = 0; }
-  if (jump && PL.ground) { PL.vy = 4.0; PL.p[1] += 0.02; PL.ground = false; }
+  // jumps: a short grace after leaving an edge, a buffered press before landing, tap = hop, hold = higher
+  if (PL.ground) MOVE.coyote = 0.12; else MOVE.coyote -= dt; if (jump && !MOVE.jHeld) MOVE.buf = 0.14; else MOVE.buf -= dt;
+  if (MOVE.buf > 0 && MOVE.coyote > 0 && !MOVE.inJump) { PL.vy = 4.6; PL.p[1] += 0.02; PL.ground = false; MOVE.coyote = 0; MOVE.buf = 0; MOVE.inJump = true; MOVE.cut = false; }
+  if (MOVE.inJump && !jump && PL.vy > 1 && !MOVE.cut) { PL.vy *= 0.55; MOVE.cut = true; } MOVE.jHeld = jump;
+  if (!wasGround && PL.ground) { MOVE.inJump = false; const fall = -MOVE.lastVy; if (fall > 2.5) { MOVE.dip = Math.min(0.32, fall * 0.035); stepSound(Math.min(1.6, fall * 0.25)); if (fall > 7.5) { MOVE.stumble = 0.5; toast('Oof!', 700); } } }
+  MOVE.lastVy = PL.vy;
   let ceil = ceilingAt(PL.p); if (underRoof(PL.p[0], PL.p[2]) && PL.p[1] > FL[1] + 0.5) ceil = Math.min(ceil, roofH(PL.p[0], PL.p[2]) - 0.08);
   if (PL.p[1] + PL.h > ceil) { PL.p[1] = Math.max(g, ceil - PL.h); if (PL.vy > 0) PL.vy = 0; }
   PL.p[0] = clamp(PL.p[0], -1200, 1200); PL.p[2] = clamp(PL.p[2], -1200, 1200);
   if (PL.p[1] < TH(PL.p[0], PL.p[2]) - 5) walkTo([0, 2, 12]);
   PL.eye = Math.min(lerp(PL.eye, PL.p[1] + PL.eyeH, 1 - Math.exp(-dt * 16)), ceil - 0.12);
-  cam.pos = [PL.p[0], PL.eye, PL.p[2]];
+  moveFeel(dt, vx, vz, wasGround);
+  cam.pos = [PL.p[0], PL.eye - MOVE.dip + MOVE.bob, PL.p[2]];
 }
 function whereAmI(p) {
   const lvl = p[1] > FL[2] - 0.3 && p[2] < -GR + 0.1 ? 2 : p[1] > FL[1] - 0.3 ? 1 : 0, FLOORS = ['Ground floor', 'First floor', 'Attic'];
@@ -4527,7 +4539,7 @@ function flyMove(from, to) {
   return p;
 }
 
-;await __Y(46.6, "Opening the doors…");
+;await __Y(46.0, "Opening the doors…");
 // ===== 10_main.js =====
 // ---------- view, rendering, physics loop, input, UI ----------
 const VIEW = { vp: m4(), invVP: m4(), proj: m4(), view: m4(), lvp: m4(), aspect: 16 / 9 };
@@ -4599,7 +4611,7 @@ function drawScene(prog, shadowPass) {
   for (const o of objs) {
     if (o.hidden || !visible(o, shadowPass)) continue;
     if (!shadowPass) { prog.f('uHi', o === selected && !CINE.busy ? 0.55 + 0.25 * Math.sin(performance.now() / 180) : o === hover ? 0.3 : 0); prog.f('uFlut', o.kind === 'wall' ? flutter : 0); prog.f('uOff', o.off ? 1 : 0); }
-    drawMesh(prog, o.mesh, o.model);
+    if (o.tintC && !shadowPass) prog.f('uTint', ...o.tintC); drawMesh(prog, o.mesh, o.model); if (o.tintC && !shadowPass) prog.f('uTint', 0, 0, 0, 0);
   }
   if (!shadowPass) { prog.f('uHi', 0).f('uFlut', 0).f('uOff', 0); drawContents(prog); drawLife(prog); }
   drawPages(prog); for (const f of EXTRA_DRAW) f(prog, shadowPass);
@@ -4728,7 +4740,7 @@ const CLINKS = new Set(['jar1', 'jar2', 'shelfjar', 'lantern', 'hanglantern', 'p
 for (const o of objs) if (o.body.type === Body.DYNAMIC) o.body.addEventListener('collide', e => {
   if (!started) return;
   const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v < 0.5) return;
-  const other = e.body.obj; const kind = SOFTS.has(o.name) || (other && SOFTS.has(other.name)) ? 'soft' : CLINKS.has(o.name) ? 'clink' : 'wood';
+  const other = e.body.obj; const kind = o.sndKind || (SOFTS.has(o.name) || (other && SOFTS.has(other.name)) ? 'soft' : CLINKS.has(o.name) ? 'clink' : 'wood');
   sndHit(v * (o.small ? 1 : 1.4), kind, o.name);
   if (o.squashK) o.squash = Math.min(o.squashK, o.squash + v * 0.08);
   if (other && other.squashK) other.squash = Math.min(other.squashK, other.squash + v * 0.05);
@@ -5098,7 +5110,7 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
+  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); physTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }
@@ -5188,7 +5200,7 @@ window.__room = { toggleWell, WELL_ROPE, qrot, insideStatic, flyMove, setHand, S
     return [r.left + ((m[0] * x + m[4] * y + m[8] * z + m[12]) / w * 0.5 + 0.5) * r.width, r.top + (0.5 - (m[1] * x + m[5] * y + m[9] * z + m[13]) / w * 0.5) * r.height]; } };
 __READY.push(() => requestAnimationFrame(frame));
 
-;await __Y(63.2, "Setting up the cameras…");
+;await __Y(62.4, "Setting up the cameras…");
 // ===== 11_cine.js =====
 // ---------- cinematography: lens, focus, handheld, follow, camera paths, quick moves, shot list, frame-by-frame video render ----------
 const CINE = { keys: [], cur: -1, shots: [], play: null, queue: null, driving: false, aiming: false, busy: false, target: null, pick: null, focusNow: 3, chaseOff: null, chaseVel: [0, 0, 0], cancel: false };
@@ -5435,7 +5447,7 @@ $('rendStop').onclick = () => { CINE.cancel = true; };
 renderKeys();
 Object.assign(window.__room, { CINE, cineRender, cinePlay, quickMove });
 
-;await __Y(64.2, "…");
+;await __Y(63.4, "…");
 // ===== 12_works.js =====
 // ---------- things that work: lamps, the tap, curtains, books, lids, the stove and cooking ----------
 // Carry something and tap something else to use one on the other (rice → pot, pot → stove, log → stove, match → stove, plate → pot).
@@ -5709,7 +5721,7 @@ RESET_HOOKS.push(pick => {
 });
 Object.assign(window.__room, { STOVE, TAP, useOn, interact, setBookOpen, CURT, byName });
 
-;await __Y(65.2, "…");
+;await __Y(64.5, "…");
 // ===== 13_sim.js =====
 // ---------- tune the physics: gravity, friction, bounce, weight, hand, drag, cloth, time, accuracy ----------
 const SUBSTEPS = { low: 1, normal: 2, high: 4 };
@@ -5738,7 +5750,7 @@ $('pAcc').onchange = e => { S.pAcc = e.target.value; applySim(); saveSettings();
 $('pReal').onclick = () => { $('pPreset').value = 'real'; $('pPreset').onchange({ target: $('pPreset') }); };
 syncSimUI(); applySim();
 
-;await __Y(66.3, "Waking the dragonflies…");
+;await __Y(65.5, "Waking the dragonflies…");
 // ===== 14_life.js =====
 // ---------- life on the hill: birds, butterflies, jumping fish, fireflies; monsoon drips and the rising pond;
 // seasons; sounds that belong to places; the map; the drone flight; saved scenes ----------
@@ -5880,7 +5892,7 @@ $('scSave').onclick = () => { const L0 = layoutData(); delete L0.c; const sc = {
 function loadScene(sc) { pushUndo(); Object.assign(S, sc.set); syncUI(); resize(); setFov(S.fov); if (sc.layout) applyLayout(sc.layout); setCamMode('fly'); setCam(sc.cam); cam.roll = sc.cam.roll || 0; if (sc.mode === 'walk') setCamMode('walk'); saveSettings(); toast(sc.name + ' loaded'); }
 renderScenes();
 
-;await __Y(67.3, "…");
+;await __Y(66.5, "…");
 // ===== 15_perf.js =====
 // ---------- speed: auto resolution, stats (H), benchmark (B) and a GPU timer ----------
 const tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
@@ -5976,7 +5988,7 @@ function tipsCard() {
 
 window.__PERF = PERF;
 
-;await __Y(68.3, "…");
+;await __Y(67.5, "…");
 // ===== 16_cinebar.js =====
 // ---------- 🎬 Cinematic: one tap for a film look, with camera moves and record right on screen ----------
 const CINEK = [['bars', '2.39'], ['grade', 'film'], ['fstop', '2.8'], ['focusMode', 'auto'], ['shake', 'off']];
@@ -6001,7 +6013,7 @@ function setCinematic(on) {
 $('bCine').onclick = () => setCinematic(!cineOn);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey) return; if (e.key.toLowerCase() === 'n') setCinematic(!cineOn); });
 
-;await __Y(69.4, "Filling the workshop…");
+;await __Y(68.6, "Filling the workshop…");
 // ===== 17_hold.js =====
 // ---------- holding things like real hands would (no hands drawn), crumpling paper, and the whiteboard ----------
 // A carried thing hangs from its centre on a strength-limited spring and is turned towards a steady angle each physics
@@ -6035,7 +6047,7 @@ function holdServo() {
   const qu = new CQ().setFromEuler(HOLD.uPitch, HOLD.uYaw, 0), qT = qYawOf().mult(qu).mult(HOLD.qRel);
   let qe = qT.mult(b.quaternion.inverse()); if (qe.w < 0) { qe.x = -qe.x; qe.y = -qe.y; qe.z = -qe.z; qe.w = -qe.w; }
   const s = Math.sqrt(qe.x * qe.x + qe.y * qe.y + qe.z * qe.z); if (s < 1e-5) return;
-  const ang = 2 * Math.atan2(s, qe.w), K = 14 / (1 + b.mass / 3), av = b.angularVelocity, k = 0.35;
+  const ang = 2 * Math.atan2(s, qe.w), K = 14 / (1 + b.mass / 3) * (HOLD.hangK || 1), av = b.angularVelocity, k = 0.35;
   av.x += ((qe.x / s) * ang * K - av.x) * k; av.y += ((qe.y / s) * ang * K - av.y) * k; av.z += ((qe.z / s) * ang * K - av.z) * k;
 }
 function holdUpdate(dt) {
@@ -6161,7 +6173,7 @@ addEventListener('keydown', e => {
   document.body.appendChild(bar); }
 window.__H = { HOLD, WB, boardStroke, boardHit, crumple, tearPaper, grabStart, holdBegin, placeGently, byName, get grab() { return grab; } };
 
-;await __Y(70.4, "…");
+;await __Y(69.6, "…");
 // ===== 18_build.js =====
 // ---------- 🔨 Build mode: place furniture, trees, plants, fences and paths; paint walls and roof; move, delete, undo ----------
 const GREEN_L = [0.13, 0.3, 0.09], GREEN_D = [0.07, 0.18, 0.05];
@@ -6342,7 +6354,7 @@ EXTRA_DRAW.push((prog, shadow) => {
   if (BUILD.sel) { /* selection highlight handled by the main loop through `selected` */ }
 });
 
-;await __Y(71.4, "Watering the garden…");
+;await __Y(70.6, "Watering the garden…");
 // ===== 19_garden.js =====
 // ---------- the kitchen garden: plant, water, watch it grow over in-game days, harvest for the kitchen ----------
 // Crops: [label, days to ripen, leaf colour, fruit colour, ingredient]
@@ -6441,7 +6453,7 @@ function canPour(dt) { if (!grab || !grab.carry) { CANW.held = 0; return; } if (
 RESET_HOOKS.push(pick => { if (pick) return; for (const s of GARDEN.slots) { s.crop = null; s.grow = 0; s.water = 0; s.dry = 0; } gardenSave(); });
 window.__B = { CANW, canFill, BUILD, CAT, spawnObj, act, buildUndo, buildRedo, setBuild, GARDEN, CROPS, harvest, stageOf, waterSlots, buildHit };
 
-;await __Y(72.5, "…");
+;await __Y(71.6, "…");
 // ===== 20_tinker.js =====
 // ---------- 🧰 Tinkering: snap parts together with real joints, chain reactions in slow motion, pulleys and a zipline ----------
 const WOOD_T = [0.6, 0.42, 0.24];
@@ -6571,7 +6583,7 @@ function tinkInteract(o) {
 }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.repeat) return; if (e.key.toLowerCase() === 'z' && !e.ctrlKey && !e.metaKey && !BUILD.on) zipStart(); });
 
-;await __Y(73.5, "Oiling the bicycle…");
+;await __Y(72.7, "Oiling the bicycle…");
 // ===== 21_power.js =====
 // ---------- water power, wind power and Leo's old bicycle ----------
 // Bamboo pipes: a pipe whose open end sits in the stream, the pond, the well or under another running pipe carries water.
@@ -6650,7 +6662,7 @@ for (const k in BIKE_PARTS) { if (BIKE.parts[k]) continue; const p = BIKE_SPOTS[
   const o = spawnObj('bk_' + k, p, rr(0, TAU)); o.d.bikePart = k; o.d.harvest = true; }
 const bM = m4();
 EXTRA_DRAW.push((prog, shadow) => { if (Math.hypot(BIKE.pos[0] - cam.pos[0], BIKE.pos[2] - cam.pos[2]) > (shadow ? 14 : 60)) return;
-  const q = qFromYaw(BIKE.yaw), lean = BIKE.riding ? Math.sin(BIKE.pedal * 0.5) * 0.03 : (BIKE.parts.fwheel && BIKE.parts.rwheel ? 0 : 0.25), qq = new CQ(q.x, q.y, q.z, q.w).mult(new CQ().setFromEuler(lean, 0, 0));
+  const q = qFromYaw(BIKE.yaw), lean = BIKE.riding ? Math.sin(BIKE.pedal * 0.5) * 0.03 + BK.lean : (BIKE.parts.fwheel && BIKE.parts.rwheel ? 0 : 0.25), qq = new CQ(q.x, q.y, q.z, q.w).mult(new CQ().setFromEuler(lean, 0, 0));
   m4trs(bM, BIKE.pos, qq, [1, 1, 1], [0, 0, 0]); drawMesh(prog, BIKE_MESH.frame, bM); for (const k in BIKE_PARTS) if (BIKE.parts[k]) drawMesh(prog, BIKE_MESH[k], bM); });
 const bikeDone = () => Object.keys(BIKE_PARTS).every(k => BIKE.parts[k]);
 function bikeTick(dt) {
@@ -6681,7 +6693,7 @@ function bikeRide(dt, fx, fz, jump) {
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.repeat) return; if (e.key === 'Enter' && !e.shiftKey && !$('bBike').hidden) bikeToggle(); });
 RESET_HOOKS.push(pick => { if (pick) return; BIKE.parts = { frame: true }; try { store.set('bike1', BIKE.parts); } catch (e) { } });
 
-;await __Y(74.5, "…");
+;await __Y(73.7, "…");
 // ===== 22_inventions.js =====
 // ---------- 📓 Leo's invention notebook: sketch, collect parts, build, and see if it works (or backfires) ----------
 CAT.biscuit = ['Biscuit', 'Bits', g => g.cyl(0, 0, 0, 0.03, 0.008, 10, [0.78, 0.55, 0.28], M.PAINT), { mass: 0.02 }, false, true];
@@ -6765,7 +6777,7 @@ function noteOpen(on) { nb.hidden = !on; if (on) noteRender(); }
 $('bNote').onclick = () => noteOpen(nb.hidden);
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey) return; if (e.key.toLowerCase() === 'j') noteOpen(nb.hidden); });
 
-;await __Y(75.6, "Laying out the paints…");
+;await __Y(74.7, "Laying out the paints…");
 // ===== 23_making.js =====
 // ---------- 🎨 Making: kolam in the courtyard, clay that dries, a painting easel, pebble art, paper boats and planes, a music corner ----------
 // ---- kolam: draw on the courtyard stones with rice-flour colours; symmetry makes neat patterns; rain washes it away ----
@@ -6852,7 +6864,7 @@ function makeTools(mk) {
 }
 TABS.splice(TABS.indexOf('Paint'), 0, 'Making', 'Music');
 
-;await __Y(76.6, "…");
+;await __Y(75.7, "…");
 // ===== 24_science.js =====
 // ---------- 🧪 experiments, a weather station, and outdoor making: treehouse, blanket fort, stream dam, campfire ----------
 // ---- water you can float things in (the tub) — light things float, dense ones sink ----
@@ -6929,7 +6941,7 @@ function heatTest() { const t0 = performance.now(); sciPanel('Which pot heats fa
 function scienceTools(mk) { mk('🛁 Float or sink?', floatTest); mk('🌡 Which pot heats fastest?', heatTest); mk('🌈 Rainbow: place a Glass of water in the sun', () => toast('Pick "Glass of water" and set it in a sunny spot', 1800)); mk('📊 Weather charts', weatherPanel); }
 TABS.splice(TABS.indexOf('Paint'), 0, 'Science');
 
-;await __Y(77.6, "…");
+;await __Y(76.7, "…");
 // ===== 25_film.js =====
 // ---------- 🎞 filmmaker tools: storyboard and timeline, your audio and subtitles in renders, export presets, photo album, invention reels ----------
 // ---- photo album: every still (and every painting) is kept, with a caption; export a collage ----
@@ -7033,7 +7045,7 @@ const REEL = { on: false, start() { if (!this.on || recorder) return; this.prev 
   mk('🗂 Storyboard', storyOpen); mk('📸 Album', albumOpen); } }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.repeat) return; const k = e.key.toLowerCase(); if (k === 'u') storyOpen(); if (k === 'y') albumOpen(); });
 
-;await __Y(78.7, "Dusting the old mill…");
+;await __Y(77.8, "Dusting the old mill…");
 // ===== 26_world.js =====
 // ---------- the bible world: walk-in watermill workshop and its cabin, the banyan's swinging roots and shady bench, an episode pond switch, lighting looks, chore notes ----------
 const WORLDCFG = { pond: false };
@@ -7116,7 +7128,7 @@ choreRender(); if (isTouch) { choreEl.classList.add('min'); choreEl.style.maxHei
 { const bar = $('cineBar'); if (bar) { const sel = document.createElement('select'); sel.innerHTML = '<option value="">Look…</option>' + Object.keys(LOOKS).map(n => `<option>${n}</option>`).join(''); sel.onchange = () => { if (sel.value) applyLook(sel.value); sel.value = ''; }; bar.insertBefore(sel, bar.firstChild); } }
 window.__W = { choreEl, invent, NOTE, INV, kolamLine, KOLAM, KC, paintNow, EASEL, storyOpen, STORY, albumOpen, ALBUM, BIKE, bikeToggle, BIKE_PARTS, tinkRun, tinkReset, makeJoint, JOINTS, TINK, WORLDCFG, applyLook, CH, noteOpen, POWER, DAMS, floatTest, MILL, BANYAN, TRAVEL, storyPlay, REEL, zipStart, ZIP, SWG, TH, nearRoot };
 
-;await __Y(79.7, "Waking Leo up…");
+;await __Y(78.8, "Waking Leo up…");
 // ===== 27_leo.js =====
 // ---------- Leo: procedural boy + third-person views ----------
 // Bible: 12, dark fluffy curly hair, freckles, cheek bandage, goggles on head, maroon jacket, cream tee, purple cargo shorts.
@@ -7181,6 +7193,7 @@ function leoPose() {
   P.sh[0].rx = -Math.sin(ph) * 0.5 * a + 0.05; P.sh[1].rx = Math.sin(ph) * 0.5 * a + 0.05; P.el = [0.2 + 0.4 * a, 0.2 + 0.4 * a];
   P.base[1] += Math.abs(Math.sin(ph)) * 0.035 * a; P.lean = 0.08 * a * a;
   if (a < 0.05) { P.headY = Math.sin(t * 0.37) * 0.35 * Math.max(0, Math.sin(t * 0.13)); P.headX = Math.sin(t * 0.21) * 0.08; P.base[1] += Math.sin(t * 1.6) * 0.004; }
+  if (MOVE.dip > 0.02) { P.base[1] -= MOVE.dip * 0.5; P.kn = [P.kn[0] + MOVE.dip * 3, P.kn[1] + MOVE.dip * 3]; P.tx = [P.tx[0] + MOVE.dip * 1.5, P.tx[1] + MOVE.dip * 1.5]; } // landing squash
   if (!PL.ground && TP.air > 0.08) { P.tx = [0.6, 0.25]; P.kn = [1.1, 0.7]; P.sh[0].rx = P.sh[1].rx = 0.9; P.sh[0].rz = 0.35; P.sh[1].rz = -0.35; P.el = [0.5, 0.5]; }
   if (PL.h < 1.5) { P.hip = 0.48; P.tx = [1.3 + P.tx[0] * 0.4, 1.3 + P.tx[1] * 0.4]; P.kn = [2.0, 2.0]; P.lean = 0.45; }
   const f = TRAVEL.fn;
@@ -7242,7 +7255,7 @@ addEventListener('keydown', e => { if (e.key === 'Tab' && !(e.target.tagName ===
   b.innerHTML = '<span class="tx">👁 3rd person view</span><span class="ic" aria-hidden="true">👁</span>'; b.onclick = () => tpCycle(); bar.insertBefore(b, $('bCine')); b.classList.toggle('on', TP.mode > 0); } }
 window.__TP = { TP, tpCycle, leoPose, LEO };
 
-;await __Y(80.8, "Final touches…");
+;await __Y(79.8, "Final touches…");
 // ===== 28_ui.js =====
 // ---------- one ☰ Menu button holds every toggle; everything hides while filming ----------
 { const bar = $('bar'), brand = bar.querySelector('.brand');
@@ -7275,7 +7288,7 @@ function filmUiTick() { const on = !!(recorder || CINE.busy || CINE.play || CINE
   if (on !== FILMUI.on) { FILMUI.on = on; document.body.classList.toggle('filming', on); if (on) toast('Esc stops', 1200); } }
 addEventListener('keydown', e => { if (e.key !== 'Escape' || !FILMUI.on) return; try { if (recorder && recorder.state !== 'inactive') recorder.stop(); } catch (er) { } cineStop(); if (typeof STORY !== 'undefined') STORY.run = null; });
 
-;await __Y(81.8, "…");
+;await __Y(80.8, "…");
 // ===== 29_touch.js =====
 // ---------- Touch controls: 🎮 Play (PUBG-style) and 🎬 Director, plus gyro look ----------
 // Everything here is HTML on top of the canvas, so recordings and renders (canvas only) never contain it.
@@ -7416,7 +7429,7 @@ function dirSync() { if (!$('tc')) return; $('tcMode').textContent = TC.dir ? '�
   const mm = Math.round(12 / Math.tan(S.fov * DEG / 2)); $('tcLensR').value = clamp(mm, 14, 135); $('tcMm').textContent = clamp(mm, 14, 135) + 'mm'; }
 // what's in front of you: label + action, with aim help (checks a few points around the middle)
 function ctxFind() {
-  if (camMode !== 'walk') return null; if (!$('bBike').hidden && !BIKE.riding) return { label: '🚲 Ride the bike', act: () => bikeToggle() };
+  if (camMode !== 'walk') return null; if (CATCH.cand && !grab) return { label: '🫴 Catch ' + (CATCH.cand.o.label || '').toLowerCase(), act: () => catchNow() }; if (DRAG.on) return { label: '✋ Let go', act: () => dragEnd() }; if (!$('bBike').hidden && !BIKE.riding) return { label: '🚲 Ride the bike', act: () => bikeToggle() };
   if (!$('bRoot').hidden) return { label: $('bRoot').textContent, act: () => $('bRoot').click() };
   if (grab && grab.carry) return { label: '⬇ Drop ' + grab.o.label.toLowerCase(), act: () => { if (!useCarried(0.5, 0.5)) dropCarry(); } };
   const pts = [[0.5, 0.5], [0.46, 0.5], [0.54, 0.5], [0.5, 0.45], [0.5, 0.55], [0.42, 0.52], [0.58, 0.52], [0.5, 0.6]]; let best = null;
@@ -7472,7 +7485,7 @@ if (TC.on) { const drop = $('menuDrop'); if (drop) {
   mk('bDirM', '<span class="tx">🎬 Director mode</span><span class="ic">🎬</span>', () => dirSet(!TC.dir)); } dirSync(); }
 window.__TC = { TC, GYRO, dirSet, ctxFind, sheetOpen, gyroSet };
 
-;await __Y(82.8, "…");
+;await __Y(81.9, "…");
 // ===== 30_style.js =====
 // ---------- Look styles (Natural / Painted / Arcane) + compatibility for any laptop ----------
 const STYLES = {
@@ -7511,7 +7524,7 @@ function tierTick(dt) { if (TIER.done || !$('load').classList.contains('gone') |
   b.onclick = () => { S.cap30 = !S.cap30; saveSettings(); sync(); toast(S.cap30 ? 'Capped at 30 fps — cooler and quieter' : 'Full frame rate', 1400); }; sync(); drop.appendChild(b); } }
 window.__STY = { setStyle, TIER, arcLight };
 
-;await __Y(83.9, "…");
+;await __Y(82.9, "…");
 // ===== 31_director.js =====
 // ---------- Auto director: the camera cuts between shots of Leo by itself (I key, Menu, ?director=1) ----------
 // While it runs you still walk with WASD / the stick; the director only moves the camera you see.
@@ -7582,7 +7595,7 @@ __READY.push(() => {
 });
 window.__AD = { AD, adSet, adCut, setTime, DAY };
 
-;await __Y(84.9, "…");
+;await __Y(83.9, "…");
 // ===== 32_episodes.js =====
 // ---------- Episodes: one-click setups for each video, plus title and end cards in renders ----------
 const EPISODES = [
@@ -7631,7 +7644,7 @@ const cardCv = document.createElement('canvas'), cardCtx = cardCv.getContext('2d
     c.globalAlpha = 1; return cardCv; }; }
 window.__EP = { EPISODES, epPlay, epOpen };
 
-;await __Y(85.9, "…");
+;await __Y(84.9, "…");
 // ===== 33_ambient.js =====
 // ---------- Soundscape that follows the time of day: birds, cicadas, crickets, frogs, temple bell, mill wheel ----------
 const AMB = { started: false, cic: null, mill: null, nextBird: 2, nextCrk: 1, nextFrog: 6, lastHour: null, bellT: 40 };
@@ -7666,7 +7679,7 @@ function ambTick(dt) {
   AMB.lastHour = hr; if ((AMB.bellT -= dt) < 0) { AMB.bellT = 80 + Math.random() * 120; if (dayBirds > 0.5 && Math.random() < 0.5) bell(0.025 * inside); }
 }
 
-;await __Y(87.0, "…");
+;await __Y(86.0, "…");
 // ===== 34_emote_pwa.js =====
 // ---------- Leo emotes (Shift+1…6, Menu, 😊 on phones) ----------
 const EMOTES = [['wave', '👋 Wave'], ['laugh', '😄 Laugh'], ['think', '🤔 Think'], ['point', '👉 Point'], ['cheer', '🙌 Cheer'], ['sit', '🧘 Sit down']];
@@ -7707,6 +7720,185 @@ if (PWA.ok) { const add = (tag, attrs) => { const el = document.createElement(ta
   b.onclick = () => { if (PWA.prompt) { PWA.prompt.prompt(); PWA.prompt.userChoice.then(r => { if (r.outcome === 'accepted') { toast('Installed — open Leo\'s House from your home screen', 2600); b.hidden = true; } PWA.prompt = null; }); }
     else if (ios) toast('In Safari tap Share, then "Add to Home Screen"', 3500); else toast('Use your browser menu → Install app', 2600); }; drop.appendChild(b); } }
 window.__EMO = { emote, EMO, PWA };
+
+;await __Y(87.0, "…");
+// ===== 35_physics.js =====
+// ---------- Movement feel, real-world object physics, catching, breaking, holding and moving ----------
+// ===== Pack 1: movement feel =====
+const MOVE = { vx: 0, vz: 0, acc: 11, dec: 9, air: 2.4, coyote: 0, buf: 0, jHeld: false, inJump: false, cut: false, dip: 0, bob: 0, ph: 0, lastVy: 0, stumble: 0, wade: false, carryK: 1, roll: 0, lastYaw: 0, stepN: 0 };
+if (S.bob == null) S.bob = true;
+function moveSlope(fx, fz) { if (!fx && !fz) return 1; const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), dx = sy * fz + cy * fx, dz = -cy * fz + sy * fx, l = Math.hypot(dx, dz) || 1;
+  const x = PL.p[0], z = PL.p[2], g = TH(x, z); if (Math.abs(PL.p[1] - g) > 0.15) return 1;   // only on open ground, not floors and stairs
+  const s = (TH(x + dx / l * 0.4, z + dz / l * 0.4) - g) / 0.4, bike = TRAVEL.fn === bikeRide; return clamp(1 - s * (bike ? 1.4 : 0.9), bike ? 0.45 : 0.6, bike ? 1.45 : 1.18); }
+function surfaceAt() { const x = PL.p[0], y = PL.p[1], z = PL.p[2], g = TH(x, z);
+  if (MOVE.wade) return 'water'; if (Math.abs(y - g) > 0.12) return 'wood';                 // floors, stairs, verandas
+  if (Math.abs(x) < 3.8 && Math.abs(z) < 3.8) return 'stone'; return (L.rain || 0) > 0.35 ? 'mud' : 'grass'; }
+function stepSound(v = 1) { const ctx = AUD.ctx; if (!ctx || !S.sound) return; const kind = surfaceAt(), t = ctx.currentTime, quiet = PL.h < 1.5 ? 0.4 : 1, vol = 0.05 * v * quiet;
+  const src = ctx.createBufferSource(); src.buffer = AUD.noise; const f = ctx.createBiquadFilter(), g = ctx.createGain(); src.connect(f); f.connect(g); g.connect(AUD.master);
+  let dur = 0.07; if (kind === 'wood') { f.type = 'lowpass'; f.frequency.value = 520; tone(95 + Math.random() * 35, vol * 0.9, 0.07); }
+  else if (kind === 'stone') { f.type = 'bandpass'; f.frequency.value = 2300 + Math.random() * 500; f.Q.value = 2; dur = 0.04; }
+  else if (kind === 'grass') { f.type = 'highpass'; f.frequency.value = 2600; dur = 0.11; }
+  else if (kind === 'mud') { f.type = 'lowpass'; f.frequency.value = 700; dur = 0.13; }
+  else { f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 0.8; dur = 0.22; }
+  g.gain.setValueAtTime(vol * (kind === 'grass' ? 0.7 : 1.1), t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); src.start(t, Math.random()); src.stop(t + dur + 0.02); }
+function moveFeel(dt, vx, vz, wasGround) {
+  const sp = Math.hypot(vx, vz), sN = typeof streamNear === 'function' ? streamNear(PL.p[0], PL.p[2]) : null;
+  MOVE.wade = !!(sN && sN.d < STREAM.w * 0.5 && PL.p[1] - TH(PL.p[0], PL.p[2]) < 0.3);
+  MOVE.carryK = grab && grab.carry ? clamp(1 - (grab.o.body.mass - 2) * 0.03, 0.55, 1) : DRAG.on ? 0.45 : 1;
+  PL.accK = TRAVEL.fn === bikeRide ? 0.32 : 1;
+  MOVE.dip *= Math.exp(-dt * 6); MOVE.stumble = Math.max(0, MOVE.stumble - dt);
+  // stride rhythm: footsteps every step, gentle head bob and lean in first person
+  if (PL.ground && sp > 0.25 && !TRAVEL.fn) { const prev = Math.floor(MOVE.ph / PI); MOVE.ph += sp * dt / 0.72 * PI; if (Math.floor(MOVE.ph / PI) !== prev) stepSound(clamp(sp / 2.2, 0.5, 1.6)); }
+  const fp = camMode === 'walk' && !TP.on && !AD.on && !CINE.driving && !TRAVEL.fn && S.bob && !TC.dir;
+  const bobT = fp && PL.ground && sp > 0.3 ? -Math.abs(Math.sin(MOVE.ph)) * 0.032 * Math.min(1, sp / 3) + 0.016 * Math.min(1, sp / 3) : 0; MOVE.bob += (bobT - MOVE.bob) * Math.min(1, dt * 12);
+  let dy = cam.yaw - MOVE.lastYaw; while (dy > PI) dy -= TAU; while (dy < -PI) dy += TAU; MOVE.lastYaw = cam.yaw;
+  const rollT = fp ? clamp(-dy / Math.max(dt, 1e-3) * 0.012 * Math.min(1, sp / 2.5), -0.035, 0.035) + Math.sin(MOVE.ph) * 0.006 * Math.min(1, sp / 3) : 0;
+  MOVE.roll += (rollT - MOVE.roll) * Math.min(1, dt * 6); if (camMode === 'walk' && !CINE.driving && !AD.on) cam.roll = MOVE.roll;
+  if (MOVE.wade && sp > 0.4 && Math.random() < dt * 3) splash(PL.p[0], PL.p[2]);
+  physPlayerPush(dt, vx, vz);
+}
+// ===== Pack 2: materials, tunnelling, pushing, wind, catching, breaking =====
+const PMAT = { // grip against floors (f), bounce (r), sound, air drag, break threshold (m/s), fragment colour
+  wood: { f: 0.62, r: 0.32, snd: 'wood', drag: 0.08 }, metal: { f: 0.38, r: 0.45, snd: 'clang', drag: 0.05 }, rubber: { f: 0.8, r: 0.8, snd: 'soft', drag: 0.06 },
+  cloth: { f: 0.9, r: 0.05, snd: 'soft', drag: 0.6 }, paper: { f: 0.7, r: 0.1, snd: 'soft', drag: 0.9 }, fruit: { f: 0.75, r: 0.12, snd: 'soft', drag: 0.08 },
+  glass: { f: 0.45, r: 0.3, snd: 'clink', drag: 0.06, brk: 3.1, col: [0.72, 0.84, 0.84] }, ceramic: { f: 0.55, r: 0.28, snd: 'clink', drag: 0.06, brk: 3.5, col: [0.92, 0.89, 0.82] },
+  clay: { f: 0.75, r: 0.12, snd: 'wood', drag: 0.06, brk: 4.4, col: [0.7, 0.36, 0.2] }, coconut: { f: 0.7, r: 0.25, snd: 'wood', drag: 0.06, brk: 6.2, col: [0.42, 0.26, 0.12] },
+  stone: { f: 0.8, r: 0.15, snd: 'wood', drag: 0.04 } };
+function matOf(o) { const n = o.name;
+  if (/^ball/.test(n)) return 'rubber'; if (/coco\d|k_coconut/.test(n)) return 'coconut';
+  if (/jar|lantern|wlamp|bottle|pickle(?!lid)|s_ink$|k_ljar$/.test(n) && !/lid/.test(n)) return 'glass';
+  if (/plate|cup|teapot|vase|bowl|k_clay|chutbowl|cocobowl|fb_cups/.test(n)) return 'ceramic';
+  if (/^pot\d|^upot|^fb_pot|^o_pot|waterpot|k_water|p_pot|h_pot/.test(n)) return 'clay';
+  if (/brass|pan|tawa|kettle|bucket|o_can|milkcan|tiffin|lid|k_milk|cfilter|compass|turner|scraper|u_tub/.test(n)) return 'metal';
+  if (/mango|jack|garlic|chilli|onion|potato|veg|laddoo|idli|batter/.test(n)) return 'fruit';
+  if (/paper|map|^a_map|runner|s_open|openbook/.test(n)) return 'paper';
+  if (SOFTS.has(n) || /cush|pillow|hat|scarf|coat|rug|sack|mattress|hay|backpack|hamper|basket/.test(n)) return 'cloth';
+  if (/rock|u_stone|ammi|mortar/.test(n)) return 'stone'; return 'wood'; }
+const STATICM = new CANNON.Material('static'); STATICM.friction = -1; STATICM.restitution = 1; const CMAT = {};
+for (const k in PMAT) { const m = new CANNON.Material(k); m.friction = -1; m.restitution = PMAT[k].r; CMAT[k] = m; world.addContactMaterial(new CANNON.ContactMaterial(m, STATICM, { friction: PMAT[k].f, restitution: PMAT[k].r })); }
+{ const ks = Object.keys(PMAT); for (let i = 0; i < ks.length; i++) for (let j = i; j < ks.length; j++) world.addContactMaterial(new CANNON.ContactMaterial(CMAT[ks[i]], CMAT[ks[j]], { friction: Math.sqrt(PMAT[ks[i]].f * PMAT[ks[j]].f), restitution: PMAT[ks[i]].r * PMAT[ks[j]].r })); }
+function physAssign() { for (const b of world.bodies) if (b.type === Body.STATIC && (!b.material || b.material.name === 'def')) b.material = STATICM;
+  for (const o of objs) { if (o.body.type !== Body.DYNAMIC || o.physK) continue; o.physK = matOf(o); const M = PMAT[o.physK]; if (!o.furn) { o.body.material = CMAT[o.physK]; if (!SOFTS.has(o.name)) o.sndKind = M.snd; }
+    o.body.sleepSpeedLimit = 0.12; o.body.sleepTimeLimit = 0.5; if (o.small && M.drag > 0.3) o.body.linearDamping = Math.max(o.body.linearDamping, M.drag * 0.6);
+    if (M.brk && o.small && !o.brkHook) { o.brkHook = true; o.body.addEventListener('collide', e => brkHit(o, e)); } } }
+physAssign(); __READY.push(physAssign); RESET_HOOKS.push(() => { for (const o of objs) if (o.broken) brkRestore(o); fragClear(); });
+// fast small things are traced along their path so they don't pass through walls, the whiteboard or the bin
+const CCD_R = new CANNON.RaycastResult(), CCD_PREV = new Map();
+PRESTEP.push(() => {
+  for (const [b, p] of CCD_PREV) { const q = b.position, dx = q.x - p[0], dy = q.y - p[1], dz = q.z - p[2], L2 = dx * dx + dy * dy + dz * dz; if (L2 < 0.0004) continue;
+    CCD_R.reset(); world.raycastClosest(new Vec3(p[0], p[1], p[2]), new Vec3(q.x, q.y, q.z), { skipBackfaces: false, collisionFilterMask: G.STATIC | G.FURN | G.DOOR }, CCD_R);
+    if (CCD_R.hasHit && CCD_R.body !== b) { const n = CCD_R.hitNormalWorld, v = b.velocity, vn = v.x * n.x + v.y * n.y + v.z * n.z; const r = (PMAT[b.obj && b.obj.physK] || PMAT.wood).r;
+      b.position.set(CCD_R.hitPointWorld.x + n.x * 0.06, CCD_R.hitPointWorld.y + n.y * 0.06, CCD_R.hitPointWorld.z + n.z * 0.06);
+      if (vn < 0) { v.x -= (1 + r) * vn * n.x; v.y -= (1 + r) * vn * n.y; v.z -= (1 + r) * vn * n.z; v.scale(0.85, v); sndHit(Math.abs(vn) * 0.8, b.obj && b.obj.sndKind || 'wood', 'ccd'); if (b.obj && b.obj.brkHook) brkHit(b.obj, null, Math.abs(vn)); } } }
+  CCD_PREV.clear();
+  for (const o of objs) { const b = o.body; if (b.type !== Body.DYNAMIC || o.hidden || b.mass > 4 || b.sleepState === 2) continue; if (b.velocity.lengthSquared() > 36) CCD_PREV.set(b, [b.position.x, b.position.y, b.position.z]); }
+  // air and wind: light things drift, outdoors the wind carries paper and cloth
+  if (WIND.now > 0.05) { const wx = Math.cos(WIND.dir || 0.6), wz = Math.sin(WIND.dir || 0.6);
+    for (const o of objs) { const b = o.body; if (b.type !== Body.DYNAMIC || o.hidden || b.mass > 0.6 || b.sleepState === 2 || !o.physK || PMAT[o.physK].drag < 0.3) continue; const p = b.position; if (Math.max(Math.abs(p.x), Math.abs(p.z)) < 9.4) continue;
+      const k = WIND.now * PMAT[o.physK].drag * 0.9 * b.mass * (1 + Math.sin(performance.now() / 700 + p.x) * 0.5); b.applyForce(new Vec3(wx * k, k * 0.15, wz * k), b.position); } }
+});
+// Leo pushes light things he walks into, and leaning into furniture slides it
+const PUSHT = new Map();
+function physPlayerPush(dt, vx, vz) { const sp = Math.hypot(vx, vz); if (sp < 0.2 || camMode !== 'walk') { PUSHT.clear(); return; } const dx = vx / sp, dz = vz / sp;
+  for (const o of objs) { const b = o.body; if (b.type !== Body.DYNAMIC || o.hidden || (grab && grab.o === o) || o.kind === 'part' || o.name === 'swing') continue;
+    const p = b.position, rx = p.x - PL.p[0], rz = p.z - PL.p[2]; if (Math.abs(rx) > 1.6 || Math.abs(rz) > 1.6) continue;
+    const ext = Math.max(o.max[0] - o.min[0], o.max[2] - o.min[2]) * 0.5, d = Math.hypot(rx, rz), base = p.y - (o.com[1] - o.min[1]); if (base > PL.p[1] + 0.9 || base + (o.max[1] - o.min[1]) < PL.p[1] + 0.02) continue;
+    const along = (rx * dx + rz * dz) / (d || 1); if (along < 0.3) continue;
+    if (!o.furn && b.mass < 12 && d < PL.r + Math.min(ext, 0.5) + 0.06) { const k = (/^ball/.test(o.name) ? 1.5 : 1.0) * sp * clamp(3 / (b.mass + 1), 0.2, 1.2); b.wakeUp();
+      if (b.velocity.x * dx + b.velocity.z * dz < k) { b.velocity.x += dx * k * 0.6; b.velocity.z += dz * k * 0.6; if (b.velocity.y < 0.6 && b.mass < 1) b.velocity.y += 0.4 * k; } }
+    else if ((o.furn || !o.small) && b.mass <= 80 && d < PL.r + ext + 0.12) { const t = (PUSHT.get(o) || 0) + dt; PUSHT.set(o, t);
+      if (t > 0.3) { const v = Math.min(1.1, 38 / b.mass) * Math.min(1, sp / 1.5); b.wakeUp(); b.velocity.x = dx * v; b.velocity.z = dz * v; if (Math.random() < dt * 6) { creakLevel += 0.4; sndHit(1 + v, 'soft', 'scrape'); } } } }
+}
+// ---- catching: something flying or falling near you can be caught (click / Use / 🫴), slow ones are caught for you ----
+const CATCH = { cand: null, streak: 0, thrown: new Map(), last: 0 }; if (S.autoCatch == null) S.autoCatch = true;
+{ const ge = grabEnd; grabEnd = v => { if (v && grab) { CATCH.thrown.set(grab.o, performance.now()); grab.o.bounced = false; } ge(v); }; }
+function catchFind() { CATCH.cand = null; if (grab || camMode !== 'walk' || TRAVEL.fn) return; const eye = TP.on || AD.on ? vadd(PL.p, [0, 1.1, 0]) : cam.pos; let best = null, bs = 1e9;
+  for (const o of objs) { const b = o.body; if (b.type !== Body.DYNAMIC || o.hidden || !o.small || b.sleepState === 2 || b.mass > 3) continue; const v = b.velocity, sp = v.length(); if (sp < 1.4) continue;
+    const p = b.position, r = [eye[0] - p.x, eye[1] - p.y, eye[2] - p.z], d = vlen(r); if (d > 1.9) continue; const appr = (r[0] * v.x + r[1] * v.y + r[2] * v.z) / (d * sp);
+    if (appr < -0.2) continue; const s = d - appr; if (s < bs) { bs = s; best = { o, d, sp, appr }; } }
+  CATCH.cand = best;
+  if (best && S.autoCatch && best.d < 0.95 && best.sp < 7.5 && best.appr > 0.3 && performance.now() - (CATCH.thrown.get(best.o) || 0) > 600) catchNow(); }
+function catchNow() { const c = CATCH.cand; if (!c) return false; const o = c.o, b = o.body, p = [b.position.x, b.position.y, b.position.z];
+  const mine = performance.now() - (CATCH.thrown.get(o) || -1e9) < 6000 && o.bounced; if (c.sp > 9 && Math.random() < 0.5) { b.velocity.scale(-0.3, b.velocity); sndHit(3, 'soft', 'fumble'); toast('Fumbled!', 700); CATCH.streak = 0; return true; }
+  grabStart(o, p, true); holdBegin(); b.velocity.scale(0.3, b.velocity); b.angularVelocity.scale(0.3, b.angularVelocity); sndHit(2.4, 'soft', 'catch');
+  CATCH.streak = mine ? CATCH.streak + 1 : 0; toast(mine && CATCH.streak > 1 ? `🫴 Caught! ×${CATCH.streak} in a row` : '🫴 Caught ' + (o.label || '').toLowerCase(), 1100); CATCH.cand = null; return true; }
+for (const o of objs) if (o.body.type === Body.DYNAMIC && o.small) o.body.addEventListener('collide', () => { o.bounced = true; });
+canvas.addEventListener('pointerdown', e => { if (e.button !== 0 || camMode !== 'walk') return;
+  if (DRAG.on) { e.stopImmediatePropagation(); dragEnd(); return; } if (!grab && CATCH.cand) { e.stopImmediatePropagation(); catchNow(); } }, true);
+addEventListener('keydown', e => { if (e.key.toLowerCase() === 'f' && !e.repeat && camMode === 'walk' && !grab && CATCH.cand && e.target.tagName !== 'INPUT') catchNow(); });
+// ---- cracking and breaking: a knock rings, a hard hit cracks, a strong (or second) hit breaks it into pieces ----
+if (S.breakOn == null) S.breakOn = true;
+const FRAGS = []; let fragBox = null, fragBall = null;
+function brkHit(o, e, vv) { if (!S.breakOn || o.broken || !started || (grab && grab.o === o)) return; const v = vv || Math.abs(e.contact.getImpactVelocityAlongNormal()); const M = PMAT[o.physK]; if (!M || !M.brk) return;
+  if (performance.now() - (o.brkT || 0) < 120) return; o.brkT = performance.now();
+  if (v > M.brk || (o.cracked && v > M.brk * 0.7)) brkBreak(o, v);
+  else if (v > M.brk * 0.62 && !o.cracked) { o.cracked = true; o.tintC = [0.12, 0.08, 0.06, 0.22]; sndCrack(o.physK, 0.6); toast('Crack!', 600); } }
+function sndCrack(k, v) { const ctx = AUD.ctx; if (!ctx || !S.sound) return; const t = ctx.currentTime, glassy = k === 'glass' || k === 'ceramic';
+  for (let i = 0; i < (glassy ? 6 : 3); i++) { const d = Math.random() * 0.12; if (glassy) tone(2200 + Math.random() * 2800, 0.05 * v, 0.15 + Math.random() * 0.2); }
+  const src = ctx.createBufferSource(); src.buffer = AUD.noise; const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = glassy ? 'highpass' : 'lowpass'; f.frequency.value = glassy ? 2500 : k === 'coconut' ? 500 : 900;
+  src.connect(f); f.connect(g); g.connect(AUD.master); g.gain.setValueAtTime(0.25 * v, t); g.gain.exponentialRampToValueAtTime(0.001, t + (glassy ? 0.35 : 0.18)); src.start(t, Math.random()); src.stop(t + 0.4); }
+function brkBreak(o, v) { const b = o.body, M = PMAT[o.physK], p = b.position, size = Math.max(o.max[0] - o.min[0], o.max[1] - o.min[1], o.max[2] - o.min[2]);
+  o.broken = { mask: b.collisionFilterMask, group: b.collisionFilterGroup }; o.hidden = true; b.collisionFilterMask = 0; b.collisionFilterGroup = 0; b.velocity.set(0, 0, 0); b.sleep();
+  sndCrack(o.physK, 1); puff([p.x, p.y, p.z], 16, 1.2);
+  if (!fragBox) { const g = new GB(); g.box(0, 0, 0, 1, 1, 1, [1, 1, 1], 0); fragBox = buildMesh(gl, g); const h = new GB(); h.ell(0, 0, 0, 0.5, 0.5, 0.5, [1, 1, 1], 0, 10); fragBall = buildMesh(gl, h); }
+  const coco = o.physK === 'coconut', n = coco ? 2 : clamp(Math.round(size * 28), 4, 9);
+  for (let i = 0; i < n; i++) { const s = coco ? [size * 0.5, size * 0.28, size * 0.5] : [size * (0.18 + Math.random() * 0.22), size * (0.08 + Math.random() * 0.12), size * (0.14 + Math.random() * 0.2)];
+    const fb = new Body({ mass: Math.max(0.02, b.mass / n), material: CMAT[o.physK], linearDamping: 0.1, angularDamping: 0.3, allowSleep: true, sleepSpeedLimit: 0.15, collisionFilterGroup: G.SMALL, collisionFilterMask: G.STATIC | G.FURN | G.SMALL });
+    fb.addShape(new CANNON.Box(new Vec3(s[0] / 2, Math.max(0.006, s[1] / 2), s[2] / 2))); fb.position.set(p.x + (Math.random() - 0.5) * size * 0.4, p.y + Math.random() * size * 0.3 + 0.02, p.z + (Math.random() - 0.5) * size * 0.4);
+    const sp = Math.min(3, v * 0.35); fb.velocity.set((Math.random() - 0.5) * sp, Math.random() * sp * 0.6, (Math.random() - 0.5) * sp); fb.angularVelocity.set(Math.random() * 6 - 3, Math.random() * 6 - 3, Math.random() * 6 - 3);
+    world.addBody(fb); FRAGS.push({ b: fb, s, col: coco ? (i ? [0.95, 0.93, 0.88] : M.col) : M.col.map(c => c * (0.85 + Math.random() * 0.25)), t: 0, ball: coco }); }
+  while (FRAGS.length > 90) { const f = FRAGS.shift(); world.removeBody(f.b); }
+  toast(coco ? '🥥 Coconut cracked open!' : `💥 The ${(o.label || 'thing').toLowerCase()} broke — Reset brings it back`, 1600); }
+function brkRestore(o) { const b = o.body; b.collisionFilterMask = o.broken.mask; b.collisionFilterGroup = o.broken.group; o.broken = null; o.hidden = false; o.cracked = false; o.tintC = null; b.wakeUp(); }
+function fragClear() { for (const f of FRAGS) world.removeBody(f.b); FRAGS.length = 0; }
+const FM = new Float32Array(16);
+EXTRA_DRAW.push((prog, shadow) => { if (!FRAGS.length) return;
+  for (const f of FRAGS) { const b = f.b; m4trs(FM, [b.position.x, b.position.y, b.position.z], b.quaternion, f.s, [0, 0, 0]); if (!shadow) prog.f('uTint', f.col[0], f.col[1], f.col[2], 1); drawMesh(prog, f.ball ? fragBall : fragBox, FM); }
+  if (!shadow) prog.f('uTint', 0, 0, 0, 0); });
+// ===== Pack 3: holding and moving like the real world =====
+// grip points: buckets, cans, kettles and lanterns are carried by the handle and swing a little
+const GRIPS = /bucket|wellbucket|o_can|milkcan|k_kettle$|lantern|basket|tiffin$|k_milkpan|u_tub/;
+{ const tc0 = tryCarry; tryCarry = (sx, sy) => { tc0(sx, sy); if (grab && grab.carry && GRIPS.test(grab.o.name)) { const o = grab.o, b = o.body, l = [-o.com[0], o.max[1] - o.com[1] - 0.02, -o.com[2]], w = vadd([b.position.x, b.position.y, b.position.z], qrot(b.quaternion, l));
+      grabStart(o, w, true); holdBegin(); HOLD.hangK = 0.3; } else HOLD.hangK = 1;
+    if (!grab) dragTry(sx, sy); }; }
+// heavy things can't be lifted: click them to drag or slide them along the floor
+const DRAG = { on: false, y: 0, d: 1.2 };
+function dragTry(sx, sy) { const h = pickAt(sx, sy, false); if (!h || !h.o || h.t > 2.6 || h.o.kind === 'part' || h.o.small || h.o.body.type !== Body.DYNAMIC || h.o.body.mass > 80 || h.o.name === 'swing' || /^step|^hay|^bench|o_bench|k_stove|l_fire|tub$/.test(h.o.name) && h.o.body.mass > 60) return;
+  grabStart(h.o, h.hit, false); DRAG.on = true; DRAG.y = h.hit[1] - PL.p[1]; DRAG.d = clamp(Math.hypot(h.hit[0] - PL.p[0], h.hit[2] - PL.p[2]), 0.6, 1.6);
+  toast(`Dragging the ${(h.o.label || '').toLowerCase()} · click again to let go`, 1600); }
+function dragEnd() { DRAG.on = false; if (grab && !grab.carry) grabEnd(); }
+function dragTick() { if (!DRAG.on) return; if (!grab || grab.carry || camMode !== 'walk') { DRAG.on = false; return; } const f = [Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)];
+  const t = vadd(PL.p, vadd(vsc(f, DRAG.d), [0, DRAG.y, 0])); hand.position.set(t[0], t[1], t[2]); const b = grab.o.body; if (Math.hypot(b.position.x - PL.p[0], b.position.z - PL.p[2]) > 3.2) { dragEnd(); toast('Too heavy to keep up', 900); }
+  const v = Math.hypot(b.velocity.x, b.velocity.z); if (v > 0.25 && Math.random() < 0.15) { creakLevel += 0.3; sndHit(1 + v, 'soft', 'scrape'); } }
+// placing preview: a see-through ghost shows where the carried thing will land when you drop it
+const GH = { on: false, m: new Float32Array(16) }, GH_R = new CANNON.RaycastResult();
+function ghostTick() { GH.on = false; if (!grab || !grab.carry || camMode !== 'walk' || HOLD.drawing || CINE.busy) return; const o = grab.o, b = o.body; GH_R.reset();
+  const bot = o.com[1] - o.min[1]; world.raycastClosest(new Vec3(b.position.x, b.position.y, b.position.z), new Vec3(b.position.x, b.position.y - 6, b.position.z), { skipBackfaces: true, collisionFilterMask: G.STATIC | G.FURN | G.DOOR | G.SMALL }, GH_R);
+  if (!GH_R.hasHit || GH_R.body === b) return; const drop = b.position.y - bot - GH_R.hitPointWorld.y; if (drop < 0.08) return; GH.m.set(o.model); GH.m[13] -= drop; GH.on = true; }
+EXTRA_DRAW.push((prog, shadow) => { if (shadow || !GH.on || !grab) return; prog.f('uGhost', 1); drawMesh(prog, grab.o.mesh, GH.m); prog.f('uGhost', 0); });
+// throw arc: while charging a throw (hold T), dots show where it will fly
+let arcBall = null; const ARC = [], AM = new Float32Array(16), ARC_R = new CANNON.RaycastResult();
+function arcTick() { ARC.length = 0; if (!grab || !grab.carry || !HOLD.chargeOn) return; const o = grab.o, b = o.body, k = 0.35 + HOLD.charge * 1.15, f = camFwd(), m = clamp(Math.sqrt(1.5 / b.mass), 0.25, 1.2) * k;
+  let p = [b.position.x, b.position.y, b.position.z], v = vadd(vsc(f, 6.5 * m), [0, 1.1 * m, 0]); const dt = 0.04;
+  for (let i = 0; i < 45; i++) { const np = vadd(p, vsc(v, dt)); v[1] -= SIM.g * dt; ARC_R.reset(); world.raycastClosest(new Vec3(...p), new Vec3(...np), { skipBackfaces: true, collisionFilterMask: G.STATIC | G.FURN | G.DOOR }, ARC_R);
+    if (ARC_R.hasHit) { ARC.push([ARC_R.hitPointWorld.x, ARC_R.hitPointWorld.y, ARC_R.hitPointWorld.z, 1]); break; } if (i % 2 === 1) ARC.push([...np, 0]); p = np; } }
+EXTRA_DRAW.push((prog, shadow) => { if (shadow || !ARC.length) return; if (!arcBall) { const g = new GB(); g.ell(0, 0, 0, 0.5, 0.5, 0.5, [1, 1, 1], 0, 8); arcBall = buildMesh(gl, g); }
+  prog.f('uTint', 1, 0.72, 0.3, 1); for (const a of ARC) { const s = a[3] ? 0.09 : 0.035; m4trs(AM, [a[0], a[1], a[2]], new CQ(), [s, a[3] ? 0.02 : s, s], [0, 0, 0]); drawMesh(prog, arcBall, AM); } prog.f('uTint', 0, 0, 0, 0); });
+// shaking a held jar, can or bottle rattles
+const SHK = { v: null };
+function shakeTick(dt) { if (!grab || !grab.carry) { SHK.v = null; return; } const b = grab.o.body, v = [b.velocity.x, b.velocity.y, b.velocity.z]; if (SHK.v && dt > 0) { const a = vlen(vsub(v, SHK.v)) / dt; const k = grab.o.physK;
+    if (a > 25 && Math.random() < 0.35 && (k === 'glass' || k === 'metal' || k === 'ceramic')) sndHit(1.2 + a * 0.02, k === 'metal' ? 'clang' : 'clink', 'shake'); } SHK.v = v; }
+// bike: lean into turns
+const BK = { yaw: 0, lean: 0 };
+function bikeLeanTick(dt) { if (!BIKE.riding) { BK.lean *= 0.9; BK.yaw = BIKE.yaw; return; } let d = BIKE.yaw - BK.yaw; while (d > PI) d -= TAU; while (d < -PI) d += TAU; BK.yaw = BIKE.yaw;
+  const sp = Math.hypot(MOVE.vx, MOVE.vz), t = clamp(d / Math.max(dt, 1e-3) * sp * 0.05, -0.32, 0.32); BK.lean += (t - BK.lean) * Math.min(1, dt * 5); }
+// one tick per frame from update()
+function physTick(dt) { catchFind(); dragTick(); ghostTick(); arcTick(); shakeTick(dt); bikeLeanTick(dt); }
+// menu: breakables, auto-catch and head bob switches
+{ const drop = $('menuDrop'); if (drop) { const mk = (id, label, key, msg) => { const b = document.createElement('button'); b.id = id; b.type = 'button'; const sync = () => { b.innerHTML = `<span class="tx">${label}: ${S[key] ? 'on' : 'off'}</span><span class="ic">${label.split(' ')[0]}</span>`; b.classList.toggle('on', !!S[key]); };
+    b.onclick = () => { S[key] = !S[key]; saveSettings(); sync(); toast(msg + (S[key] ? ' on' : ' off'), 1000); }; sync(); drop.appendChild(b); };
+  mk('bBrk', '💥 Breakables', 'breakOn', 'Breakable things'); mk('bAutoC', '🫴 Auto-catch', 'autoCatch', 'Auto-catch'); mk('bBob', '🚶 Head bob', 'bob', 'Head bob'); } }
+window.__PH = { PRESTEP, MOVE, PMAT, matOf, CATCH, catchNow, FRAGS, brkBreak, DRAG, GH, ARC, BK, physAssign };
 
 ;await __Y(88.0, "Mixing the paint…");
 await shadersReady(f => __Y(88 + f * 9, 'Mixing the paint…'));

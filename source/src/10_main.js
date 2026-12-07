@@ -68,7 +68,7 @@ function drawScene(prog, shadowPass) {
   for (const o of objs) {
     if (o.hidden || !visible(o, shadowPass)) continue;
     if (!shadowPass) { prog.f('uHi', o === selected && !CINE.busy ? 0.55 + 0.25 * Math.sin(performance.now() / 180) : o === hover ? 0.3 : 0); prog.f('uFlut', o.kind === 'wall' ? flutter : 0); prog.f('uOff', o.off ? 1 : 0); }
-    drawMesh(prog, o.mesh, o.model);
+    if (o.tintC && !shadowPass) prog.f('uTint', ...o.tintC); drawMesh(prog, o.mesh, o.model); if (o.tintC && !shadowPass) prog.f('uTint', 0, 0, 0, 0);
   }
   if (!shadowPass) { prog.f('uHi', 0).f('uFlut', 0).f('uOff', 0); drawContents(prog); drawLife(prog); }
   drawPages(prog); for (const f of EXTRA_DRAW) f(prog, shadowPass);
@@ -197,7 +197,7 @@ const CLINKS = new Set(['jar1', 'jar2', 'shelfjar', 'lantern', 'hanglantern', 'p
 for (const o of objs) if (o.body.type === Body.DYNAMIC) o.body.addEventListener('collide', e => {
   if (!started) return;
   const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v < 0.5) return;
-  const other = e.body.obj; const kind = SOFTS.has(o.name) || (other && SOFTS.has(other.name)) ? 'soft' : CLINKS.has(o.name) ? 'clink' : 'wood';
+  const other = e.body.obj; const kind = o.sndKind || (SOFTS.has(o.name) || (other && SOFTS.has(other.name)) ? 'soft' : CLINKS.has(o.name) ? 'clink' : 'wood');
   sndHit(v * (o.small ? 1 : 1.4), kind, o.name);
   if (o.squashK) o.squash = Math.min(o.squashK, o.squash + v * 0.08);
   if (other && other.squashK) other.squash = Math.min(other.squashK, other.squash + v * 0.05);
@@ -567,7 +567,7 @@ function update(dt, time) {
       const to = [cam.pos[0] + (sy * fz + cy * fx) * sp, clamp(cam.pos[1] + fy * sp * 0.8, S.ghost ? -4 : -0.38, 80), cam.pos[2] + (-cy * fz + sy * fx) * sp];
       cam.pos = flyMove(cam.pos, to); }
   }
-  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
+  emoteTick(dt); tpUpdate(dt); adPost(dt); ambTick(dt); physTick(dt); dayTick(dt); filmUiTick(); touchTick(dt); tierTick(dt);
   // wind gusts (stronger in storms) through the open window
   const wx = WX[S.weather] || WX.clear, stormy = S.weather === 'storm' ? 1 : S.weather === 'rain' ? 0.5 : 0;
   gustT -= dt; if (gustT < 0) { gust = Math.random() * (0.4 + stormy); gustT = 1 + Math.random() * (4 - stormy * 2); }

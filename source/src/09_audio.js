@@ -23,6 +23,7 @@ function sndHit(v, kind, key) {
   const f = ctx.createBiquadFilter(), g = ctx.createGain(); src.connect(f); f.connect(g); g.connect(AUD.master);
   let dur = 0.08;
   if (kind === 'soft') { f.type = 'lowpass'; f.frequency.value = 220 + v * 60; dur = 0.16; }
+  else if (kind === 'clang') { f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 5; dur = 0.07; tone(520 + Math.random() * 260, vol * 0.3, 0.45 / rate); tone(1310 + Math.random() * 200, vol * 0.12, 0.3 / rate); }
   else if (kind === 'clink') { f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 8; dur = 0.05; tone(1900 + Math.random() * 600, vol * 0.25, 0.3 / rate); tone(4100, vol * 0.1, 0.18 / rate); }
   else { f.type = 'bandpass'; f.frequency.value = 700 + Math.random() * 900; f.Q.value = 1.4; dur = 0.06; tone(150 + Math.random() * 160, vol * 0.35, 0.09 / rate); }
   dur /= rate; g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.0008, now + dur); src.start(now, Math.random()); src.stop(now + dur + 0.02);

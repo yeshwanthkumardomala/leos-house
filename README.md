@@ -17,7 +17,9 @@ Works on laptops (keyboard and mouse) and on phones and tablets (touch controls)
 | Jump / crouch | Space / C | ⤒ / ⤓ |
 | Use, pick up, open | Click | **Use** button (the label above it shows what will happen) |
 | Pour | Hold R and move the mouse | Hold **Use** while carrying |
-| Throw | T | ↗ |
+| Throw | Hold T (an arc shows where it will land) | ↗ |
+| Catch | Click or F when something flies at you (slow ones are caught for you) | 🫴 Catch label on Use |
+| Drag heavy things | Click a chair, crate or chest, walk, click again to let go | Use |
 | First / third person | Tab | 👁 |
 | Fly camera | V | Menu → Fly |
 | Cinematic / Director | N | 🎬 |
@@ -55,13 +57,17 @@ Add these to the address, e.g. `…/leos-house/?director=1&hud=0&time=17.4`
 - Arcane-style look: a time-of-day colour script (teal and violet shadows, warm gold and orange light, coloured rim light), painted surfaces and a matching grade.
 - Auto director that cuts between drone, tracking, low, wide, over-the-shoulder and close-up shots; ready-made episodes; title and end cards in renders.
 - A soundscape that follows the day: dawn birds, midday cicadas, crickets and frogs after dusk, a far temple bell, the mill wheel.
+- Real-world feel: smooth speed-up and slow-down, tap/hold jumps with a grace window, landing dip, footsteps by surface (wood, stone, grass, mud, water), wading in the stream, gentle head bob.
+- Objects behave by material (wood, metal, rubber, cloth, paper, fruit, glass, ceramic, clay, stone): their own grip, bounce and sound; fast throws don't pass through walls; Leo nudges light things and slides furniture he leans on.
+- Catching, cracking and breaking: glass, plates, cups, clay pots and coconuts crack or shatter into pieces (Reset brings them back; switch off in Menu).
+- Holding like the real world: buckets, cans and lanterns are carried by the handle and swing, heavy things slow Leo, furniture can be dragged, a see-through ghost shows where a carried thing will land, and the bike leans into turns.
 - Quality is measured on your device the first time you step in (Lite / Balanced / Beautiful), with a 30 fps battery cap and recovery from graphics resets.
 
 ## Folders
 
 - `index.html` — the current build (this is what GitHub Pages serves).
 - `manifest.webmanifest`, `sw.js`, `icons/` — the installable app (PWA) and offline cache.
-- `versions/` — every earlier version (`v1.0.html` … `v14.0.html`), with notes in `versions/CHANGELOG.md`.
+- `versions/` — every earlier version (`v1.0.html` … `v15.0.html`), with notes in `versions/CHANGELOG.md`.
 - `source/` — the readable source: `src/*.js` (numbered so they load in order), `template.html`, `vendor/` (cannon-es physics, mp4-muxer), and `build.mjs`.
 
 ## Building

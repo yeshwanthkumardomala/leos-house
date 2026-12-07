@@ -137,7 +137,7 @@ function dirSync() { if (!$('tc')) return; $('tcMode').textContent = TC.dir ? '�
   const mm = Math.round(12 / Math.tan(S.fov * DEG / 2)); $('tcLensR').value = clamp(mm, 14, 135); $('tcMm').textContent = clamp(mm, 14, 135) + 'mm'; }
 // what's in front of you: label + action, with aim help (checks a few points around the middle)
 function ctxFind() {
-  if (camMode !== 'walk') return null; if (!$('bBike').hidden && !BIKE.riding) return { label: '🚲 Ride the bike', act: () => bikeToggle() };
+  if (camMode !== 'walk') return null; if (CATCH.cand && !grab) return { label: '🫴 Catch ' + (CATCH.cand.o.label || '').toLowerCase(), act: () => catchNow() }; if (DRAG.on) return { label: '✋ Let go', act: () => dragEnd() }; if (!$('bBike').hidden && !BIKE.riding) return { label: '🚲 Ride the bike', act: () => bikeToggle() };
   if (!$('bRoot').hidden) return { label: $('bRoot').textContent, act: () => $('bRoot').click() };
   if (grab && grab.carry) return { label: '⬇ Drop ' + grab.o.label.toLowerCase(), act: () => { if (!useCarried(0.5, 0.5)) dropCarry(); } };
   const pts = [[0.5, 0.5], [0.46, 0.5], [0.54, 0.5], [0.5, 0.45], [0.5, 0.55], [0.42, 0.52], [0.58, 0.52], [0.5, 0.6]]; let best = null;

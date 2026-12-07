@@ -260,3 +260,14 @@ The starting point: one painterly room.
 - **Soundscape**: dawn birds, midday cicadas, crickets and frogs after dusk, a far temple bell, the mill wheel.
 - **Leo emotes** (Shift+1…6 or 😊): wave, laugh, think, point, cheer, sit; in first person the camera cuts to a close-up while he does it.
 - **Season** switch in the menu; **installable app** (PWA) with offline cache on the GitHub Pages link.
+
+## v15.0 — Physics and movement
+- **Movement**: speed builds up and slides to a stop; tap for a hop, hold for a higher jump; a short grace to jump after stepping off an edge and a buffered jump before landing; landing dip and stumble after big drops; slower uphill and faster downhill; footsteps by surface; wading slows you in the stream; gentle first-person head bob and lean (Menu switch); Leo squashes on landing.
+- **Materials**: wood, metal, rubber, cloth, paper, fruit, glass, ceramic, clay and stone each have their own grip, bounce and impact sound (metal clangs, glass clinks).
+- **No tunnelling**: small fast objects are traced along their path and bounce off walls instead of passing through.
+- **Pushing**: Leo nudges light things (kick a ball) and slowly slides furniture he keeps leaning into.
+- **Wind**: paper and cloth drift outdoors.
+- **Catching**: click, F or the 🫴 Catch button when something flies at you; slow ones are caught automatically (Menu switch); fumbles on very fast throws; catches in a row are counted.
+- **Breaking**: glass, plates, cups, vases, clay pots and coconuts crack on a medium knock and shatter into pieces on a hard one (coconuts split in two); Reset restores everything; Menu switch to turn breaking off.
+- **Holding**: buckets, cans, kettles, baskets and lanterns are held by the handle and swing; heavy things slow Leo; heavy furniture can be dragged; a ghost shows where a carried thing will land; hold T to see the throw arc; shaking a jar or can rattles.
+- **Bike** coasts and keeps momentum, rolls faster downhill and leans into turns.

@@ -37,7 +37,7 @@ precision highp float;precision highp sampler2DShadow;
 in vec3 vW,vN,vC;in vec2 vU;in float vM;in vec4 vL;in float vLZ;in vec3 vO,vON;out vec4 o;uniform sampler2D uDet,uBoard,uKolam,uPaintTex;uniform vec4 uKolamR;uniform float uDetail;uniform vec3 uWallO,uWallI,uRoofT;
 uniform sampler2DShadow uShadow;uniform float uOff,uSeason,uLogK;uniform vec4 uTint;uniform float uCut,uPaint,uHi,uSmSize,uLExt,uTime,uWind,uDap,uNight,uRain,uFog,uSkyExp,uLampFl;
 uniform vec3 uSun,uSunC,uSky,uAmb,uCam;uniform vec3 uLampP[6],uLampC[6];
-uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint,uShHue,uLitHue,uRimC;uniform float uToon,uShTintK,uRim,uArc;uniform vec3 uSplash[4];uniform vec4 uPond;
+uniform vec3 uTop,uHor,uCloud,uFar,uMid,uNear,uMist;uniform vec3 uShTint,uShHue,uLitHue,uRimC;uniform float uToon,uShTintK,uRim,uArc,uGhost;uniform vec3 uSplash[4];uniform vec4 uPond;
 ${GLSL_NOISE}${GLSL_FIELD}
 vec3 sky(vec3 p){
  vec2 q=vec2(p.x,p.y);float t=uTime;
@@ -299,6 +299,7 @@ void main(){
   col=mix(col,vec3(0.78,0.82,0.8)*(uSkyExp*0.35+uSunC.g*0.08*sh),clamp(foam,0.,1.)*0.7);}
  col=atmos(col,vW);
  col+=uHi*vec3(0.5,0.34,0.1)*(0.15+fres*1.5);
+ if(uGhost>0.5){if(mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;col=mix(col,vec3(1.,.8,.45)*1.3,.5);}   // placing preview: see-through ghost
  o=vec4(col,1.);
 }`.replace('if(m==18)col+=c18(alb);', 'if(m==18)col+=alb*lampC*0.35/(1.+dl*dl*4.);');
 

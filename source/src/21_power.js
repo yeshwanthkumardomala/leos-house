@@ -75,7 +75,7 @@ for (const k in BIKE_PARTS) { if (BIKE.parts[k]) continue; const p = BIKE_SPOTS[
   const o = spawnObj('bk_' + k, p, rr(0, TAU)); o.d.bikePart = k; o.d.harvest = true; }
 const bM = m4();
 EXTRA_DRAW.push((prog, shadow) => { if (Math.hypot(BIKE.pos[0] - cam.pos[0], BIKE.pos[2] - cam.pos[2]) > (shadow ? 14 : 60)) return;
-  const q = qFromYaw(BIKE.yaw), lean = BIKE.riding ? Math.sin(BIKE.pedal * 0.5) * 0.03 : (BIKE.parts.fwheel && BIKE.parts.rwheel ? 0 : 0.25), qq = new CQ(q.x, q.y, q.z, q.w).mult(new CQ().setFromEuler(lean, 0, 0));
+  const q = qFromYaw(BIKE.yaw), lean = BIKE.riding ? Math.sin(BIKE.pedal * 0.5) * 0.03 + BK.lean : (BIKE.parts.fwheel && BIKE.parts.rwheel ? 0 : 0.25), qq = new CQ(q.x, q.y, q.z, q.w).mult(new CQ().setFromEuler(lean, 0, 0));
   m4trs(bM, BIKE.pos, qq, [1, 1, 1], [0, 0, 0]); drawMesh(prog, BIKE_MESH.frame, bM); for (const k in BIKE_PARTS) if (BIKE.parts[k]) drawMesh(prog, BIKE_MESH[k], bM); });
 const bikeDone = () => Object.keys(BIKE_PARTS).every(k => BIKE.parts[k]);
 function bikeTick(dt) {
