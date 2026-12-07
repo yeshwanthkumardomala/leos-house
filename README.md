@@ -55,7 +55,7 @@ Add these to the address, e.g. `…/leos-house/?director=1&hud=0&time=17.4`
 - Making and science corners: kolam, clay, easel painting, music bottles and drums, paper boats and planes, rainbow, sundial, weather station, blanket fort.
 - Filmmaking: cinematic look, keyframed camera moves, Director mode on phones, MP4 render with music and subtitles, storyboard and album.
 - Leo from the design sheet (12, black curly hair with a few brown streaks, loose olive tee, khaki shorts, rubber sandals) in third person, with poses for riding, swinging, sitting and carrying, and six emotes.
-- **Teo**, Leo's young golden retriever (cream chest, red collar with a gold paw charm): follows Leo's path through doors and up the stairs, sits and lies down when Leo stops, sniffs around, fetches thrown balls, chews his bone, does tricks for treats (sit, paw, roll over), splashes in the stream and shakes off, sleeps in his bed at night, and reacts to Leo's emotes. The auto director films them together.
+- **Teo**, Leo's young golden retriever (cream chest, red collar with a gold paw charm): follows Leo's path through doors and up the stairs, sits and lies down when Leo stops, sniffs around, fetches thrown balls, chews his bone, does tricks for treats (sit, paw, roll over), splashes in the stream and shakes off, sleeps in his bed (or at the foot of Leo's bed) at night, and reacts to Leo's emotes. He also gets zoomies after a play-bow, chases his tail, scratches, rolls in the grass, eats and drinks from his bowls, buries his bone in the garden and digs it up later, catches balls mid-air, hides by Leo when it storms, barks at the temple bell, leaves muddy paw prints indoors after the rain, and learns eight tricks for treats (sit, paw, roll over, lie down, spin, high-five, play dead, speak). The auto director films them together.
 - Arcane-style look: a time-of-day colour script (teal and violet shadows, warm gold and orange light, coloured rim light), painted surfaces and a matching grade.
 - Auto director that cuts between drone, tracking, low, wide, over-the-shoulder and close-up shots; ready-made episodes; title and end cards in renders.
 - A soundscape that follows the day: dawn birds, midday cicadas, crickets and frogs after dusk, a far temple bell, the mill wheel.
@@ -69,7 +69,7 @@ Add these to the address, e.g. `…/leos-house/?director=1&hud=0&time=17.4`
 
 - `index.html` — the current build (this is what GitHub Pages serves).
 - `manifest.webmanifest`, `sw.js`, `icons/` — the installable app (PWA) and offline cache.
-- `versions/` — every earlier version (`v1.0.html` … `v16.0.html`), with notes in `versions/CHANGELOG.md`.
+- `versions/` — every earlier version (`v1.0.html` … `v16.1.html`), with notes in `versions/CHANGELOG.md`.
 - `source/` — the readable source: `src/*.js` (numbered so they load in order), `template.html`, `vendor/` (cannon-es physics, mp4-muxer), and `build.mjs`.
 
 ## Building

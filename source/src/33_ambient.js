@@ -8,7 +8,7 @@ function ambStart() { const ctx = AUD.ctx; if (!ctx || AMB.started) return; AMB.
 function chirp(f0, f1, dur, vol, when = 0) { const ctx = AUD.ctx, t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine';
   o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t + dur + 0.02); }
-function bell(vol) { const ctx = AUD.ctx, t = ctx.currentTime; for (const [f, v, d] of [[523, 1, 5], [1046, 0.4, 3.5], [1568, 0.25, 2.5], [784, 0.3, 4]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f;
+function bell(vol) { const ctx = AUD.ctx, t = ctx.currentTime; if (typeof TEO !== 'undefined' && TEO.inited) setTimeout(() => { if (TEO.st !== 'sleep') { TEO.tilt = 0.4; teoBark(2, 0.6); } }, 900); for (const [f, v, d] of [[523, 1, 5], [1046, 0.4, 3.5], [1568, 0.25, 2.5], [784, 0.3, 4]]) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f;
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(AUD.master); o.start(t); o.stop(t + d + 0.05); } }
 function ambTick(dt) {
   if (!AUD.ctx || !S.sound) return; if (!AMB.started) ambStart(); const ctx = AUD.ctx, now = ctx.currentTime, h = +S.time || 12, rain = +L.rain || 0;

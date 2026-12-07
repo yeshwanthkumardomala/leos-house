@@ -278,3 +278,14 @@ The starting point: one painterly room.
 - **Teo's behaviour**: follows the path Leo walked (doors, furniture, stairs), keeps a little behind, sits when Leo stops and lies down after a while, sniffs around, catches up when far, sleeps in his dog bed at night, splashes in the stream and shakes off, nudges small things he runs into.
 - **Playing**: throw a ball and Teo fetches it and drops it at Leo's feet; give him the bone to chew; treats (laddoo or idli) earn a trick — sit, paw or roll over; click him to pet him; Q calls him, Shift+Q makes him stay; on phones the 🐕 button and the Use label ("Pet Teo", "Give Teo the bone").
 - **Filming**: the auto director adds Leo-and-Teo two-shots and Teo close-ups; three new episodes (Fetch in the courtyard, Teo's nap, Evening walk to the banyan); Teo reacts to Leo's emotes (cheer, wave, laugh, sit).
+
+## v16.1 — More dog
+- Zoomies after a play-bow, tail chasing, scratching an itch, rolling in the grass, yawning and stretching when he wakes.
+- Food and water bowls by his bed that he visits now and then.
+- Buries his bone in the garden after chewing it, and digs it up a while later.
+- Catches a thrown ball in mid-air when it comes close.
+- Scared of storms: tail tucked, whining, he hides by Leo until it passes.
+- Barks and tilts his head at the temple bell.
+- Muddy paw prints across the floors after rain or the stream (they fade; Reset clears them).
+- Eight tricks for treats — sit, paw, roll over, lie down, spin, high-five, play dead, speak — and he remembers each one he has learned.
+- Sleeps at the foot of Leo's bed when Leo is in his room at night; licks Leo's face or nudges his hand when petted.
